@@ -1,0 +1,1 @@
+export{t as applyEdgeCollapses,n as collapseWebGpuEdges,r as createIncidence,i as gpuReplacements,a as maxProtectedCollapseRegions,o as proposeEdgeCollapses}from"./webgpu-collapse-Do24eXeW.js";
