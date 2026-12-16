@@ -7,11 +7,11 @@
   <meta name="description" content="A local, browser-based studio for turning solid parts into sheet and strut lattices." />
   <title>sIMPLicit — Lattice studio</title>
   <link rel="manifest" href="./app.webmanifest">
-  <script type="module" crossorigin src="./assets/index-B8ePb10O.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/MeshBVH-BT3scuak.js">
-  <link rel="modulepreload" crossorigin href="./assets/mesh-qfSw_KGT.js">
+  <script type="module" crossorigin src="./assets/index-f1kSLl0a.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/MeshBVH-BI_cRGJk.js">
+  <link rel="modulepreload" crossorigin href="./assets/mesh-Ci21O_L7.js">
   <link rel="modulepreload" crossorigin href="./assets/engine-protocol-PWyBMLTu.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-BcGFOeOG.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-CIuQ58Es.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -34,12 +34,18 @@
       <span class="top-divider" aria-hidden="true"></span>
       <button class="ghost-button" type="button" id="open-button" title="Open a part or project (Ctrl+O)"><span data-icon="open" aria-hidden="true"></span><span>Open</span></button>
       <button id="save-project" class="ghost-button" type="button" disabled title="Save project with part and settings (Ctrl+S)"><span data-icon="save" aria-hidden="true"></span><span>Save project</span></button>
+      <button id="run-history" class="run-all" type="button" title="Run the whole history from the top"><span data-icon="play" aria-hidden="true"></span><span>Run all</span></button>
       <span class="top-divider" aria-hidden="true"></span>
-      <button class="tool-button" type="button" id="toggle-sidebar" aria-pressed="true" title="Show or hide settings" aria-label="Show or hide settings"><span data-icon="panel-left" aria-hidden="true"></span></button>
-      <button class="tool-button" type="button" id="toggle-inspector" aria-pressed="true" title="Show or hide results" aria-label="Show or hide results"><span data-icon="panel-right" aria-hidden="true"></span></button>
+      <button class="tool-button" type="button" id="toggle-sidebar" aria-pressed="true" title="Show or hide the history and settings ([)" aria-label="Show or hide the history and settings"><span data-icon="panel-left" aria-hidden="true"></span></button>
+      <button class="tool-button" type="button" id="toggle-inspector" aria-pressed="true" title="Show or hide the step and results panel (])" aria-label="Show or hide the step and results panel"><span data-icon="panel-right" aria-hidden="true"></span></button>
       <button id="help-button" class="tool-button" type="button" title="Quick guide and shortcuts (?)" aria-label="Quick guide"><span data-icon="help" aria-hidden="true"></span></button>
     </div>
   </header>
+
+  <nav class="ribbon" id="ribbon" aria-label="Ribbon">
+    <div class="ribbon-tabs" role="tablist" aria-label="Ribbon tabs" id="ribbon-tabs"></div>
+    <div class="ribbon-groups" role="tabpanel" id="ribbon-groups" aria-labelledby="ribbon-tabs"></div>
+  </nav>
 
   <aside class="sidebar" id="sidebar" aria-label="Settings" data-panel="geometry">
     <nav class="rail" id="panel-rail" aria-label="Workspaces"></nav>
@@ -92,58 +98,26 @@
           <p class="micro" id="cad-face-status" role="status"></p>
           <div id="face-set" hidden>
             <div class="button-row">
-              <button type="button" class="secondary" id="choose-faces" aria-pressed="false" title="Click faces of the STEP part to add or remove them. Fields and Shell can then measure from these faces.">Choose faces for fields</button>
+              <button type="button" class="secondary" id="choose-faces" aria-pressed="false" title="Click faces of the STEP part to add or remove them. Fields and Shell can then measure from these faces.">Select faces for fields</button>
               <button type="button" class="secondary" id="clear-faces">Clear faces</button>
             </div>
             <p class="micro" id="face-set-status" role="status"></p>
           </div>
           <details class="fold" id="body-shape">
-            <summary>Shape the part as a body</summary>
+            <summary>Implicit body operations</summary>
             <p class="micro">Treats the part as an implicit body (its distance field), reshapes it, and meshes it again on a grid. Sizes in mm; 0 skips a step. Steps run in this order.</p>
             <div class="paired-fields">
-              <label class="field" title="Positive grows every surface outward, negative shrinks it inward."><span>Grow or shrink</span><input type="number" id="body-offset" step="any" value="0"></label>
-              <label class="field" title="Rounds inside corners and fills gaps narrower than twice this radius."><span>Fill inside corners</span><input type="number" id="body-fill" min="0" step="any" value="0"></label>
+              <label class="field" title="Positive offsets every surface outward, negative offsets it inward."><span>Offset (mm)</span><input type="number" id="body-offset" step="any" value="0"></label>
+              <label class="field" title="Rounds inside corners and fills gaps narrower than twice this radius."><span>Fillet inside corners</span><input type="number" id="body-fill" min="0" step="any" value="0"></label>
               <label class="field" title="Rounds outside edges and removes pieces thinner than twice this radius."><span>Round outside edges</span><input type="number" id="body-round" min="0" step="any" value="0"></label>
-              <label class="field" title="Keeps only a wall this thick inside the outer surface, with a closed cavity inside. 0 keeps the part solid."><span>Hollow wall</span><input type="number" id="body-hollow" min="0" step="any" value="0"></label>
+              <label class="field" title="Keeps only a wall this thick inside the outer surface, with a closed cavity inside. 0 keeps the part solid."><span>Shell wall (hollow)</span><input type="number" id="body-hollow" min="0" step="any" value="0"></label>
               <label class="field" title="Grid used to measure and remesh the body. Finer follows sharp edges more closely and takes longer."><span>Grid detail</span><select id="body-detail"><option value="coarse">Coarse</option><option value="balanced" selected>Balanced</option><option value="fine">Fine</option></select></label>
             </div>
             <div class="button-row">
               <button type="button" class="secondary" id="shape-body">Apply to part</button>
-              <button type="button" class="secondary" id="unshape-body" hidden>Back to the original</button>
+              <button type="button" class="secondary" id="unshape-body" hidden>Restore original part</button>
             </div>
             <p class="micro" id="body-status" role="status"></p>
-          </details>
-          <details class="fold" id="stiffness-check">
-            <summary>Check stiffness</summary>
-            <p class="micro">Analyses the part as it is, without voxels, with FieldCraft's finite cell solver. Hold it by some faces, put a force on others, and see how far it moves. Linear elastic, small displacements, one load case.</p>
-            <p class="micro" id="stiffness-desktop-note">Runs in the desktop app: the solver is native code.</p>
-            <div class="paired-fields">
-              <label class="field" title="Use your material's value. The default is a generic stiff polymer."><span>Young's modulus (MPa)</span><input type="number" id="stiffness-modulus" min="0" step="any" value="2000"></label>
-              <label class="field"><span>Poisson ratio</span><input type="number" id="stiffness-poisson" min="-0.99" max="0.49" step="any" value="0.35"></label>
-            </div>
-            <label class="field inline" id="stiffness-angle-field" title="STL parts: neighbouring triangles whose normals differ by more than this angle belong to different faces. STEP parts use their own faces."><span>Face angle (°)</span><input type="number" id="stiffness-angle" min="1" max="180" step="any" value="30"></label>
-            <div class="button-row">
-              <button type="button" class="secondary" id="stiffness-hold" aria-pressed="false" title="Click faces the part is fixed by. They are held still in every direction.">Choose held faces</button>
-              <button type="button" class="secondary" id="stiffness-load" aria-pressed="false" title="Click faces the force acts on. The force is spread evenly over their area.">Choose loaded faces</button>
-              <button type="button" class="secondary" id="stiffness-clear" hidden>Clear faces</button>
-            </div>
-            <p class="micro" id="stiffness-faces" role="status"></p>
-            <div class="triple-fields">
-              <label class="field"><span>Force X (N)</span><input type="number" id="stiffness-force-x" step="any" value="0"></label>
-              <label class="field"><span>Force Y (N)</span><input type="number" id="stiffness-force-y" step="any" value="0"></label>
-              <label class="field"><span>Force Z (N)</span><input type="number" id="stiffness-force-z" step="any" value="-100"></label>
-            </div>
-            <div class="paired-fields">
-              <label class="field" title="Size of the analysis grid's cells. Smaller is more accurate and slower; cells may be thicker than the part's walls."><span>Cell size (mm)</span><input type="number" id="stiffness-cell" min="0" step="any"></label>
-              <label class="field" title="Polynomial degree in each cell. Higher is more accurate and slower."><span>Degree</span><select id="stiffness-degree"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
-            </div>
-            <div class="button-row">
-              <button type="button" class="secondary" id="stiffness-run">Analyse</button>
-              <button type="button" class="secondary" id="stiffness-cancel" hidden>Cancel analysis</button>
-              <button type="button" class="secondary" id="stiffness-colors" aria-pressed="false" hidden>Show displacement colours</button>
-            </div>
-            <p class="micro" id="stiffness-status" role="status"></p>
-            <p class="micro stiffness-legend" id="stiffness-legend" hidden><span class="stiffness-ramp" aria-hidden="true"></span> 0 to <span id="stiffness-legend-max"></span> displacement; grey where it was not sampled.</p>
           </details>
           <details id="planar-face-layout" class="fold" hidden>
             <summary id="face-grid-title">Planar STEP face grid</summary>
@@ -165,8 +139,101 @@
           </details>
         </section>
 
-        <section class="pane script-pane" data-panel-pane="script" aria-label="Script">
-          <p class="micro">Describe the design in Python-style code. The script is the design's history: it is saved in the project, and changes made in the panels are added to it as new lines. Ctrl+Enter runs; steps that haven't changed since the last run are reused.</p>
+        <section class="pane" data-panel-pane="loads" aria-label="Analyse loads">
+          <p class="micro">Fix some faces, apply a force to others, and solve for displacement and strain energy density. The strain energy can then grade the lattice: thicker where the solid part carries more load, thinner where it carries less. Linear static analysis, small displacements, one load case.</p>
+          <h3>Load case</h3>
+          <div class="paired-fields">
+            <label class="field" title="Use your material's value. The default is a generic stiff polymer."><span>Young's modulus (MPa)</span><input type="number" id="stiffness-modulus" min="0" step="any" value="2000"></label>
+            <label class="field"><span>Poisson ratio</span><input type="number" id="stiffness-poisson" min="-0.99" max="0.49" step="any" value="0.35"></label>
+          </div>
+          <label class="field inline" id="stiffness-angle-field" title="STL parts: neighbouring triangles whose normals differ by more than this angle belong to different faces. STEP parts use their own faces."><span>Face angle (°)</span><input type="number" id="stiffness-angle" min="1" max="180" step="any" value="30"></label>
+          <div class="button-row">
+            <button type="button" class="secondary" id="stiffness-hold" aria-pressed="false" title="Click the faces where the part is fixed: zero displacement in every direction.">Select fixed faces</button>
+            <button type="button" class="secondary" id="stiffness-load" aria-pressed="false" title="Click the faces the force is applied to. It is distributed evenly over their area.">Select loaded faces</button>
+            <button type="button" class="secondary" id="stiffness-clear" hidden>Clear faces</button>
+          </div>
+          <p class="micro" id="stiffness-faces" role="status"></p>
+          <div class="triple-fields">
+            <label class="field"><span>Force X (N)</span><input type="number" id="stiffness-force-x" step="any" value="0"></label>
+            <label class="field"><span>Force Y (N)</span><input type="number" id="stiffness-force-y" step="any" value="0"></label>
+            <label class="field"><span>Force Z (N)</span><input type="number" id="stiffness-force-z" step="any" value="-100"></label>
+          </div>
+          <p class="micro">The load case is saved with the part in the project.</p>
+
+          <h3>Analyse the part</h3>
+          <p class="micro">Fills the part with cubes (voxels) and solves on them: with the Rust solver in the desktop app or as WebAssembly, otherwise in the browser. Preserve and exclude regions count.</p>
+          <label class="field" title="Edge length of the analysis voxels. Smaller follows the part more closely and needs more memory and time. Thin walls need at least two voxels across."><span>Voxel size (mm)</span><input type="number" id="voxel-spacing" min="0" step="any"></label>
+          <p class="micro" id="voxel-estimate" role="status"></p>
+          <div class="button-row">
+            <button type="button" class="primary" id="voxel-run">Analyse</button>
+            <button type="button" class="cancel" id="voxel-cancel" hidden>Cancel</button>
+          </div>
+          <progress id="voxel-progress" max="1" value="0" hidden></progress>
+          <p class="micro" id="voxel-status" role="status"></p>
+          <label class="field" id="voxel-show-field" hidden><span>Contour plot</span><select id="voxel-show"><option value="none">None (show the part)</option><option value="displacement" selected>Displacement magnitude</option><option value="energy">Strain energy density</option></select></label>
+          <p class="micro stiffness-legend" id="voxel-legend" hidden><span class="stiffness-ramp" aria-hidden="true"></span> <span id="voxel-legend-text"></span></p>
+
+          <h3>Grade the lattice from the analysis</h3>
+          <p class="micro">Adds a "From analysis" field to Fields: strain energy averaged over about one cell sets a target density, which the cell's own calibration turns into thickness. Sheet and strut cells with a Cartesian layout.</p>
+          <div class="paired-fields">
+            <label class="field"><span>Minimum thickness (mm)</span><input type="number" id="grade-minimum" min="0.01" step="any" value="0.5"></label>
+            <label class="field"><span>Maximum thickness (mm)</span><input type="number" id="grade-maximum" min="0.01" step="any" value="1.5"></label>
+          </div>
+          <div class="paired-fields">
+            <label class="field" title="How strongly the energy grades the lattice. 0 is uniform, 0.5 the usual choice, 1 follows the energy closely."><span>Grading strength</span><input type="number" id="grade-strength" min="0" max="2" step="0.1" value="0.5"></label>
+            <label class="field"><span>Fit to</span><select id="grade-mode"><option value="volume">Part volume</option><option value="mass">Part mass</option><option value="range">Thickness range</option></select></label>
+          </div>
+          <div class="paired-fields" id="grade-target-fields">
+            <label class="field"><span id="grade-target-label">Target volume (mm³)</span><input type="number" id="grade-target" min="0" step="any"></label>
+            <label class="field" id="grade-density-field" hidden><span>Material density (g/cm³)</span><input type="number" id="grade-density" min="0" step="any" value="1.2"></label>
+          </div>
+          <div class="button-row">
+            <button type="button" class="secondary" id="grade-run" disabled>Grade lattice from analysis</button>
+            <button type="button" class="secondary" id="grade-compare" hidden title="Builds the graded lattice and a uniform lattice of the same estimated volume, and compares their measured volumes.">Compare with uniform</button>
+          </div>
+          <p class="micro" id="grade-status" role="status"></p>
+
+          <h3>Check the built design</h3>
+          <p class="micro">Analyses the mesh you built, under the load case above, on three voxel grids, each finer than the last. Voxels on the surface count by the share of them that is material. The way the compliance changes from grid to grid gives an estimate of the finest grid's error. A result is verified when that estimate is 5% or less and the voxels hold the mesh volume within 2%.</p>
+          <label class="field" title="Edge length of the finest voxels. By default a third of the thinnest wall, strut or shell, so it has three voxels across."><span>Finest voxel size (mm)</span><input type="number" id="lattice-check-spacing" min="0" step="any"></label>
+          <p class="micro" id="lattice-check-estimate" role="status"></p>
+          <div class="button-row">
+            <button type="button" class="primary" id="lattice-check-run" title="Analyse the lattice that was built last, as it would be exported.">Analyse built design</button>
+            <button type="button" class="secondary" id="lattice-check-solid" title="Analyse the full solid part the same way, as the reference row.">Analyse full solid</button>
+            <button type="button" class="cancel" id="lattice-check-cancel" hidden>Cancel</button>
+          </div>
+          <progress id="lattice-check-progress" max="1" value="0" hidden></progress>
+          <p class="micro" id="lattice-check-status" role="status"></p>
+          <div class="lattice-check-table" id="lattice-check-table" hidden>
+            <table>
+              <thead><tr id="lattice-check-head"></tr></thead>
+              <tbody id="lattice-check-rows"></tbody>
+            </table>
+            <ul class="micro lattice-check-notes" id="lattice-check-notes"></ul>
+          </div>
+          <p class="micro" id="lattice-check-compare" role="status"></p>
+          <div class="button-row"><button type="button" class="secondary" id="lattice-check-clear" hidden>Clear results</button></div>
+
+          <details class="fold" id="stiffness-check">
+            <summary>Check stiffness without voxels (Rust engine)</summary>
+            <p class="micro">Analyses the part as it is, without voxels, with FieldCraft's finite cell solver, using the load case above.</p>
+            <p class="micro" id="stiffness-desktop-note">Needs the Rust engine: the desktop app, or a browser that loads its WebAssembly build.</p>
+            <div class="paired-fields">
+              <label class="field" title="Size of the analysis grid's cells. Smaller is more accurate and slower; cells may be thicker than the part's walls."><span>Cell size (mm)</span><input type="number" id="stiffness-cell" min="0" step="any"></label>
+              <label class="field" title="Polynomial degree in each cell. Higher is more accurate and slower."><span>Degree</span><select id="stiffness-degree"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+            </div>
+            <div class="button-row">
+              <button type="button" class="secondary" id="stiffness-run">Analyse</button>
+              <button type="button" class="secondary" id="stiffness-cancel" hidden>Cancel analysis</button>
+              <button type="button" class="secondary" id="stiffness-colors" aria-pressed="false" hidden>Show displacement contours</button>
+            </div>
+            <p class="micro" id="stiffness-status" role="status"></p>
+            <p class="micro stiffness-legend" id="stiffness-legend" hidden><span class="stiffness-ramp" aria-hidden="true"></span> 0 to <span id="stiffness-legend-max"></span> displacement; grey where it was not sampled.</p>
+          </details>
+        </section>
+
+        <section class="pane script-pane" data-panel-pane="script" aria-label="History">
+          <p class="micro">Python-style code, run top to bottom. Add steps from the ribbon and click a step to edit its inputs. Changes made in the settings panels are added as new steps. Saved with the project; unchanged steps are reused when you run.</p>
           <div class="script-toolbar">
             <button type="button" class="primary" id="script-run" title="Run the script (Ctrl+Enter)"><span data-icon="play" aria-hidden="true"></span><span>Run</span></button>
             <button type="button" class="cancel" id="script-stop" hidden>Stop</button>
@@ -178,9 +245,17 @@
           <div class="script-files" id="script-files">
             <span class="micro">Files</span>
             <ul id="script-file-list" aria-label="Files the script reads"></ul>
-            <button type="button" class="text-button" id="script-add-file" title="Add a CSV, JSON or STL file for the script to read">Add file…</button>
-            <input type="file" id="script-file-input" accept=".csv,.txt,.tsv,.json,.stl" multiple hidden>
+            <button type="button" class="text-button" id="script-add-file" title="Add a CSV, JSON, STL or STEP file for the script to read">Add file…</button>
+            <input type="file" id="script-file-input" accept=".csv,.txt,.tsv,.json,.stl,.step,.stp" multiple hidden>
           </div>
+          <div class="history-head">
+            <div class="segmented" role="group" aria-label="History view">
+              <button type="button" id="history-view-steps" data-history-view="steps" aria-pressed="true" title="One row per step; click a step to edit its inputs">Steps</button>
+              <button type="button" id="history-view-code" data-history-view="code" aria-pressed="false" title="The whole script as text">Code</button>
+            </div>
+            <label class="history-auto" title="Run the history again after you change an input in the Step panel"><input type="checkbox" id="history-auto-run"> Auto-update</label>
+          </div>
+          <ol class="history-steps" id="history-steps" aria-label="Design history"></ol>
           <div class="script-editor">
             <div class="script-gutter" id="script-gutter" aria-hidden="true"></div>
             <div class="script-code">
@@ -250,7 +325,7 @@
                 <div id="branch-fields" hidden>
                   <p class="micro">Trees grow from the part's low side: each site joins one parent below it, the nearest with beams along the growth direction counted as shorter. No loops, so the network branches as it rises. Sites are also placed on the part's surface, so it reaches the skin. Beams stop at twice the largest site spacing.</p>
                   <div class="paired-fields">
-                    <label class="field"><span>Grows toward</span><select id="branch-direction"><option value="x">+X</option><option value="-x">−X</option><option value="y">+Y</option><option value="-y">−Y</option><option value="z" selected>+Z</option><option value="-z">−Z</option></select></label>
+                    <label class="field"><span>Growth direction</span><select id="branch-direction"><option value="x">+X</option><option value="-x">−X</option><option value="y">+Y</option><option value="-y">−Y</option><option value="z" selected>+Z</option><option value="-z">−Z</option></select></label>
                     <label class="field"><span>Directional influence</span><input id="branch-influence" type="number" value="0.5" min="0" max="0.9" step="0.05"></label>
                   </div>
                 </div>
@@ -284,7 +359,7 @@
                 <p class="micro">Round and strengthen the joints where struts meet. Sharp joints are where printed lattices usually crack first. Leave both at their defaults for plain struts.</p>
                 <div class="paired-fields">
                   <label class="field"><span>Joint fillet radius</span><div class="input-unit"><input id="joint-fillet" type="number" value="0" min="0" step="any"><span>mm</span></div></label>
-                  <label class="field"><span>Thicker at joints</span><div class="input-unit"><input id="joint-scale" type="number" value="1" min="1" max="3" step="0.05"><span>×</span></div></label>
+                  <label class="field"><span>Node scale</span><div class="input-unit"><input id="joint-scale" type="number" value="1" min="1" max="3" step="0.05"><span>×</span></div></label>
                 </div>
                 <p class="micro" id="strut-joints-note" role="status"></p>
               </section>
@@ -393,14 +468,14 @@
               </section>
               <section data-lattice-view="variation" id="thickness-fields-panel" hidden>
                 <h3>Thickness fields</h3>
-                <label class="check-row"><input id="fields-enabled" type="checkbox" /><span>Vary thickness with fields</span></label>
+                <label class="check-row"><input id="fields-enabled" type="checkbox" /><span>Grade thickness with fields</span></label>
                 <div id="field-stack" class="subpanel" hidden>
                   <p class="micro">Each field sets a thickness from where a point is: near the surface, near a point or line, along an axis, or from imported data such as simulation stress. Several fields combine top to bottom. Point and line positions are relative to the part centre.</p>
                   <div id="field-layers" class="region-list"></div>
                   <button type="button" class="secondary" id="add-field">Add field</button>
                   <div class="paired-fields">
-                    <label class="field"><span>Thinnest allowed (mm)</span><input id="field-minimum" type="number" value="0.1" min="0.001" step="any" required></label>
-                    <label class="field"><span>Thickest allowed (mm)</span><input id="field-maximum" type="number" min="0.001" step="any" placeholder="No limit"></label>
+                    <label class="field"><span>Minimum thickness (mm)</span><input id="field-minimum" type="number" value="0.1" min="0.001" step="any" required></label>
+                    <label class="field"><span>Maximum thickness (mm)</span><input id="field-maximum" type="number" min="0.001" step="any" placeholder="No limit"></label>
                   </div>
                   <label class="field"><span>Preview slice through the centre</span><select id="field-preview-axis"><option value="1">XZ plane (front)</option><option value="0">YZ plane (side)</option><option value="2">XY plane (top)</option></select></label>
                   <button type="button" class="secondary" id="preview-field">Preview thickness on the slice</button>
@@ -411,7 +486,7 @@
               </section>
               <div data-lattice-view="variation" id="grading-options" hidden>
                 <h3>Grading</h3>
-                <label class="check-row"><input id="grading" type="checkbox" /><span>Gradually vary across part</span></label>
+                <label class="check-row"><input id="grading" type="checkbox" /><span>Linear grading along an axis</span></label>
                 <div data-lattice-view="variation" id="gradient-panel" hidden>
                   <div id="gradient-controls" class="subpanel" hidden>
                     <label class="field"><span>Gradient direction · min → max</span><select id="axis"><option value="z">Z axis</option><option value="x">X axis</option><option value="y">Y axis</option></select></label>
@@ -423,7 +498,7 @@
                 <div id="radial-fields" class="subpanel" hidden>
                   <label class="field"><span>Apply grading to</span><select id="radial-target"><option value="lattice">Lattice thickness</option><option value="shell">Outer shell thickness</option><option value="offset">TPMS level offset</option></select></label>
                   <p class="micro">The selected base thickness applies on the reference. The far thickness applies at the transition distance and beyond. Point and segment coordinates are relative to the part center.</p>
-                  <label class="field"><span>Distance reference</span><select id="radial-reference"><option value="point">Point</option><option value="segment">Line segment</option><option value="surface">Source surface</option><option value="faces">Chosen STEP faces</option><option value="path">Polyline</option><option value="smooth">Smooth curve</option></select></label>
+                  <label class="field"><span>Distance reference</span><select id="radial-reference"><option value="point">Point</option><option value="segment">Line segment</option><option value="surface">Source surface</option><option value="faces">Selected STEP faces</option><option value="path">Polyline</option><option value="smooth">Smooth curve</option></select></label>
                   <label class="field" id="radial-path-field" hidden><span>Path points in mm, relative to part center. One X, Y, Z triple per line.</span><textarea id="radial-path" rows="4" required>0, 0, 0
 0, 0, 5
 5, 0, 5</textarea></label>
@@ -472,7 +547,7 @@
                 <p class="micro">Change to another TPMS sheet across a band of the part, or inside a box, sphere or cylinder. The two walls are blended through the band, so they stay joined. Check Surface components and Voids after building: some pairs leave tiny loose specks in the band (Remove loose pieces clears them), and transitions to or from I-WP can seal small pockets. Gyroid and diamond, and Schwarz P to any other sheet but gyroid, join cleanly.</p>
                 <label class="field"><span>Change to</span><select id="transition-pattern"><option value="none">No transition</option></select></label>
                 <div class="paired-fields">
-                  <label class="field"><span>Where</span><select id="transition-axis"><optgroup label="Along an axis"><option value="x">Along X</option><option value="y">Along Y</option><option value="z" selected>Along Z</option></optgroup><optgroup label="Inside a region"><option value="box">Inside a box</option><option value="sphere">Inside a sphere</option><option value="cylinder">Inside a cylinder</option></optgroup></select></label>
+                  <label class="field"><span>Transition region</span><select id="transition-axis"><optgroup label="Along an axis"><option value="x">Along X</option><option value="y">Along Y</option><option value="z" selected>Along Z</option></optgroup><optgroup label="Inside a region"><option value="box">Inside a box</option><option value="sphere">Inside a sphere</option><option value="cylinder">Inside a cylinder</option></optgroup></select></label>
                   <span></span>
                 </div>
                 <div class="paired-fields" id="transition-band-fields">
@@ -512,7 +587,7 @@
                 <label class="check-row"><input id="shell-enabled" type="checkbox" /><span>Keep an outer shell</span></label>
                 <div class="subpanel-plain">
                   <label class="field" id="shell-field" hidden><span>Shell thickness</span><div class="input-unit"><input id="shell" type="number" value="1.2" min="0" step="any" /><span>mm</span></div></label>
-                  <label class="field" id="shell-coverage-field" hidden><span>Shell coverage</span><select id="shell-coverage"><option value="all">All source boundaries</option><option value="exterior">Skip enclosed cavity walls</option><option value="separate">Separate exterior and cavity thickness</option><option value="faces">Only under chosen STEP faces</option></select></label>
+                  <label class="field" id="shell-coverage-field" hidden><span>Shell coverage</span><select id="shell-coverage"><option value="all">All source boundaries</option><option value="exterior">Skip enclosed cavity walls</option><option value="separate">Separate exterior and cavity thickness</option><option value="faces">Only under selected STEP faces</option></select></label>
                   <label class="field" id="shell-blend-field" hidden><span>Blend lattice into shell</span><div class="input-unit"><input id="shell-blend" type="number" min="0" step="any" placeholder="Off"><span>mm</span></div><small>Rounds the corners where the lattice meets the shell and any preserved solids.</small></label>
                   <label class="field" id="cavity-shell-field" hidden><span>Enclosed cavity thickness</span><div class="input-unit"><input id="cavity-shell" type="number" value="0.8" min="0" step="any" required /><span>mm</span></div></label>
                 </div>
@@ -530,11 +605,11 @@
                 </div>
               </div>
               <div data-lattice-view="regions" id="loose-ends-settings" hidden>
-                <h3>Loose ends</h3>
+                <h3>Disconnected fragments</h3>
                 <label class="check-row" id="surface-ties-field"><input id="surface-ties" type="checkbox" /><span>Join cut strut ends along the surface</span></label>
                 <p class="micro" id="surface-ties-note">Where the part's surface cuts a strut, short struts along the surface join the cut end to its neighbours, so no strut ends in mid-air. The lattice itself is not moved. Straight layouts without cell-size grading.</p>
                 <label class="check-row"><input id="remove-loose-pieces" type="checkbox" /><span>Remove loose pieces</span></label>
-                <p class="micro">Deletes bits of lattice that are attached to nothing, such as a strut corner clipped off by the surface. Pieces under 1% of the largest piece's volume go.</p>
+                <p class="micro">Removes disconnected lattice fragments, such as a strut corner clipped off by the surface: every connected component under 1% of the largest component's volume.</p>
               </div>
               <section data-lattice-view="regions" id="region-settings" hidden>
                 <h3>Regions</h3>
@@ -561,8 +636,9 @@
                   <label class="field"><span>Hole diameter</span><div class="input-unit"><input id="drain-diameter" type="number" value="2.5" min="0" step="any" /><span>mm</span></div></label>
                   <label class="field"><span>Holes per side</span><input id="drain-count" type="number" value="1" min="1" max="8" step="1" /></label>
                 </div>
-                <label class="field"><span>Where</span><select id="drain-sides"><option value="both">Bottom and top</option><option value="bottom">Bottom only</option><option value="top">Top only</option></select></label>
+                <label class="field"><span>Faces</span><select id="drain-sides"><option value="both">Bottom and top</option><option value="bottom">Bottom only</option><option value="top">Top only</option></select></label>
                 <button type="button" class="secondary" id="add-drain-holes" disabled>Add drain holes</button>
+                <p class="micro" id="hole-limit-note" hidden></p>
                 <p class="micro" id="drain-status" role="status"></p>
               </section>
 
@@ -677,10 +753,10 @@
             <label class="field" id="quality-field"><span>Sample spacing</span><select id="quality"><option value="draft">Draft · faster exploration</option><option value="balanced" selected>Balanced · everyday detail</option><option value="fine">Fine · more detail</option><option value="custom">Set spacing…</option></select></label>
             <label class="field" id="sample-spacing-field" hidden><span>Spacing between samples</span><div class="input-unit"><input type="number" id="sample-spacing" min="0" step="any" value="0.4" required disabled><span>mm</span></div><small>Smaller is finer and slower. The presets above choose it from the cell size and wall thickness, or from the beam diameter for stochastic lattices.</small></label>
             <label class="field" id="mesh-tolerance-field" hidden><span>Mesh deviation target</span><div class="input-unit"><input type="number" id="mesh-tolerance" min="0" step="any" value="0.2" required disabled><span>mm</span></div><small>Checks the implicit surface where supported. Other builds estimate deviation from finer meshes.</small></label>
-            <label class="field" id="mesh-min-feature-field" hidden><span>Skip features thinner than</span><div class="input-unit"><input type="number" id="mesh-min-feature" min="0" step="any" value="0.1" required disabled><span>mm</span></div><small>Spots where the true lattice is thinner than this, such as needle tips where a sheet meets a part edge at a shallow angle, are not held to the target. 0 checks everything.</small></label>
+            <label class="field" id="mesh-min-feature-field" hidden><span>Skip features thinner than</span><div class="input-unit"><input type="number" id="mesh-min-feature" min="0" step="any" value="0.1" required disabled><span>mm</span></div><small>Features thinner than this, such as needle tips where a sheet meets a part edge at a shallow angle, are excluded from the deviation check. 0 checks everything.</small></label>
             <p class="micro" id="mesh-tolerance-report" hidden></p>
             <label class="check-row"><input id="sharp-edges" type="checkbox" checked /><span>Straight edges at the part surface</span></label>
-            <label class="check-row" id="live-rebuild-field" hidden><input id="live-rebuild" type="checkbox" checked /><span>Rebuild while adjusting</span><span class="badge">Native</span></label>
+            <label class="check-row" id="live-rebuild-field" hidden><input id="live-rebuild" type="checkbox" checked /><span>Rebuild while adjusting</span><span class="badge">Rust</span></label>
             <p class="micro" id="map-metrics"></p>
           </section>
 
@@ -699,24 +775,38 @@
   <main class="stage" aria-label="3D lattice preview">
     <div id="viewport"></div>
     <div class="stage-top">
-      <div class="view-heading"><h2 id="view-title">Gyroid / sheet lattice</h2><span id="result-badge" class="result-badge">READY TO BUILD</span></div>
+      <div class="view-heading"><h2 id="view-title">Gyroid / sheet lattice</h2><span id="result-badge" class="result-badge">READY TO BUILD</span><span id="print-map-badge" class="result-badge">EXPORT · OVERHANGS</span></div>
       <div class="viewport-toolbar">
         <div class="view-modes" role="group" aria-label="Preview display"><button id="lattice-view" type="button" data-view="lattice" class="active" aria-pressed="true">Lattice</button><button type="button" data-view="overlay" aria-pressed="false">Overlay</button><button type="button" data-view="source" aria-pressed="false">Source</button><button id="formula-view" type="button" data-view="formula" aria-pressed="false" title="The lattice drawn straight from its formula on the graphics card: it follows the settings at once, but it is a preview, not the mesh that is built and saved">Formula</button><button id="beam-view" type="button" data-view="graph" aria-pressed="false" hidden>Beams</button></div>
         <button id="fit-view" type="button" class="tool-button" title="Fit model in view (F)" aria-label="Fit model in view"><span data-icon="fit" aria-hidden="true"></span></button>
+        <button id="projection" type="button" class="tool-button" title="Orthographic projection (O): no perspective, so parallel edges stay parallel" aria-label="Orthographic projection" aria-pressed="false"><span data-icon="projection" aria-hidden="true"></span></button>
+        <button id="measure-tool" type="button" class="tool-button" title="Measure distance, angle or radius on the model (M)" aria-label="Measure" aria-pressed="false"><span data-icon="measure" aria-hidden="true"></span></button>
         <button id="wireframe" type="button" class="tool-button" title="Toggle wireframe (W)" aria-label="Toggle wireframe" aria-pressed="false"><span data-icon="wire" aria-hidden="true"></span></button>
       </div>
     </div>
-    <div class="cutaway"><label><input type="checkbox" id="section-enabled" /> Section</label><input type="range" id="section-position" min="0" max="100" step="any" value="50" aria-label="Section position" disabled /><span class="axis-z">Z</span></div>
+    <div class="cutaway">
+      <label><input type="checkbox" id="section-enabled" /> Section</label>
+      <select id="section-axis" aria-label="Section axis"><option>X</option><option>Y</option><option selected>Z</option><option disabled>Face</option></select>
+      <input type="range" id="section-position" min="0" max="100" step="any" value="50" aria-label="Section position" disabled />
+      <label title="Source coordinate along the section axis"><input id="section-mm" type="number" step="any" aria-label="Section in source millimetres" disabled /> mm</label>
+      <label><input id="section-flip" type="checkbox" /> Flip</label>
+      <button type="button" class="secondary" id="section-face" hidden>Align to picked face</button>
+    </div>
     <div class="stage-hint"><span>Drag to orbit · Scroll to zoom · Right-drag to pan</span><span class="axis-key"><b class="axis-x">X</b><b class="axis-y">Y</b><b class="axis-z">Z</b> mm</span></div>
-    <div id="empty-state" class="empty-state" hidden><strong>Your part, reimagined.</strong><span>Choose a lattice and generate to get started.</span></div>
+    <div id="empty-state" class="empty-state" hidden><strong>No part loaded.</strong><span>Open an STL or STEP file, or load the sample block, then generate a lattice.</span></div>
     <div id="busy-panel" class="busy-panel" hidden><div><span class="spinner"></span><strong id="busy-stage">Building lattice</strong><span id="busy-percent">0%</span></div><progress id="progress" max="1" value="0"></progress><small>You can keep orbiting while the geometry is built.</small></div>
     <div id="drop-overlay" class="drop-overlay" hidden><div><span data-icon="open" aria-hidden="true"></span><strong>Drop to open</strong><small>STL, STEP or sIMPLicit project</small></div></div>
     <div id="notice" role="status" aria-live="polite" hidden></div>
     <p id="fidget-projection-warning" role="alert" hidden></p>
   </main>
 
-  <aside class="inspector" id="inspector" aria-label="Results">
-    <div class="inspector-scroll">
+  <aside class="inspector" id="inspector" aria-label="Step and results">
+    <div class="inspector-tabs" role="tablist" aria-label="Right panel">
+      <button type="button" role="tab" id="inspector-tab-step" data-inspector-tab="step" aria-controls="step-panel" aria-selected="true">Step</button>
+      <button type="button" role="tab" id="inspector-tab-results" data-inspector-tab="results" aria-controls="results-panel" aria-selected="false">Results</button>
+    </div>
+    <div class="inspector-scroll step-panel" id="step-panel" role="tabpanel" aria-labelledby="inspector-tab-step"></div>
+    <div class="inspector-scroll" id="results-panel" role="tabpanel" aria-labelledby="inspector-tab-results">
       <div id="fidget-inspector" hidden>
         <section class="card">
           <div class="card-head"><h2>Experimental mesh</h2></div>
@@ -775,12 +865,107 @@
           <label class="field"><span>Material density (g/cm³)</span><input id="material-density" type="number" min="0" step="any" placeholder="Optional"></label>
           <dl class="stats"><div><dt>Mesh volume</dt><dd id="mesh-volume">—</dd></div><div><dt>Estimated mass</dt><dd id="mesh-mass">—</dd></div></dl>
         </section>
+        <section class="card" id="process-card" aria-labelledby="process-heading">
+          <div class="card-head"><h2 id="process-heading">Process limits</h2><span class="tag">Project</span></div>
+          <label class="field stack"><span>Process</span>
+            <select id="print-process">
+              <option value="custom">No preset</option>
+              <option value="resin">Resin</option>
+              <option value="polymer">Powder-bed polymer</option>
+              <option value="metal">Powder-bed metal</option>
+              <option value="filament">Filament</option>
+            </select>
+          </label>
+          <p class="micro">Editable starting points. Confirm with your shop. Switching presets replaces these limits and leaves the part unchanged.</p>
+          <label class="field"><span>Minimum wall (mm)</span><input id="process-wall" type="number" step="any" min="0" required /></label>
+          <label class="field"><span>Minimum hole (mm)</span><input id="process-hole" type="number" step="any" min="0" placeholder="Unset" /></label>
+          <label class="field"><span>Overhang from vertical (°)</span><input id="process-angle" type="number" step="any" min="0" max="90" required /></label>
+          <label class="field"><span>Minimum drain (mm)</span><input id="process-drain" type="number" step="any" min="0" required /></label>
+          <p class="micro">The hole limit applies to the diameter entered in Regions. The drain limit checks the path out of the exported mesh.</p>
+          <p class="micro" role="status" id="process-status"></p>
+          <button id="reset-process" type="button" class="secondary">Reset limits</button>
+        </section>
+        <section class="card" id="export-review" hidden aria-labelledby="review-heading">
+          <div class="card-head"><h2 id="review-heading">Export review</h2><span class="tag">mm</span></div>
+          <p id="review-status" class="micro" role="status"></p>
+          <div id="review-results"></div>
+          <div class="button-row">
+            <button type="button" class="secondary" id="save-reviewed" disabled>Save mesh</button>
+            <button type="button" class="secondary" id="save-review" disabled>Save JSON</button>
+          </div>
+        </section>
+        <section class="card" id="overhang-card" hidden aria-labelledby="overhang-heading">
+          <div class="card-head"><h2 id="overhang-heading">Overhangs</h2><span class="tag">Export mesh</span></div>
+          <label class="field"><span>Build up</span>
+            <select id="build-direction">
+              <option>+Z</option><option>-Z</option><option>+X</option><option>-X</option><option>+Y</option><option>-Y</option>
+              <option value="face" disabled>Picked face down</option>
+              <option value="vector" hidden>Saved direction</option>
+            </select>
+          </label>
+          <p class="micro">To use a flat STEP face, select it in Part. Build up points opposite its outward normal.</p>
+          <label class="field"><span>Limit from vertical (°)</span>
+            <input type="number" id="overhang-limit" min="0" max="90" step="any" required />
+          </label>
+          <p class="micro">A horizontal underside is 90°. Faces lying entirely on the plate are excluded from both areas. This angle check does not account for bridges or nearby supports.</p>
+          <button type="button" class="secondary" id="check-overhang">Check overhangs</button>
+          <p id="overhang-status" class="micro" role="status"></p>
+          <div id="overhang-results" hidden>
+            <p id="overhang-summary"></p>
+            <ul class="micro" id="overhang-key">
+              <li>Above limit</li><li>Within limit</li><li>On plate</li><li>Other faces</li>
+            </ul>
+            <label class="check-row"><input type="checkbox" id="overhang-map" /> Show export map in Lattice and Overlay</label>
+          </div>
+        </section>
+        <section class="card" id="wall-card" hidden aria-labelledby="wall-heading">
+          <div class="card-head"><h2 id="wall-heading">Wall thickness</h2><span class="tag">Export mesh</span></div>
+          <label class="field"><span>Minimum wall (mm)</span>
+            <input id="minimum-wall" type="number" min="0" step="any" required />
+          </label>
+          <p class="micro">Editable starting point. One inward ray per triangle centre. Slopes and junctions can give longer readings than the thinnest wall.</p>
+          <button id="check-walls" type="button" class="secondary">Measure walls</button>
+          <p class="micro" role="status" id="wall-status"></p>
+          <div id="wall-results" hidden>
+            <p id="wall-summary"></p>
+            <div id="wall-display">
+              <label class="check-row"><input id="wall-map" type="checkbox" /> Show export wall map</label>
+              <ul id="wall-key" class="micro">
+                <li>Below limit</li><li>At or above</li><li>Below + coarse</li><li>At or above + coarse</li><li>No reading</li>
+              </ul>
+            </div>
+            <p class="micro" id="wall-count"></p>
+            <div id="wall-spots"></div>
+          </div>
+        </section>
+        <section class="card" id="trapped-card" hidden aria-labelledby="trapped-heading">
+          <div class="card-head"><h2 id="trapped-heading">Powder and resin</h2><span class="tag">Export mesh</span></div>
+          <label class="field"><span>Sample spacing (mm)</span>
+            <input id="trapped-step" type="number" min="0" step="any" required />
+          </label>
+          <label class="field"><span>Minimum drain (mm)</span>
+            <input id="minimum-drain" type="number" min="0" step="any" required />
+          </label>
+          <p class="micro">Checks paths to the outside in any direction. Narrow channels can disappear between samples. This does not simulate flow.</p>
+          <button type="button" class="secondary" id="check-trapped">Check pockets</button>
+          <p class="micro" role="status" id="trapped-status"></p>
+          <div id="trapped-results" hidden>
+            <p id="trapped-summary"></p>
+            <label class="check-row" hidden><input type="checkbox" id="trapped-map" /> Show reviewed mesh for sections</label>
+            <div id="trapped-list"></div>
+            <div class="button-row" id="trapped-pages" hidden>
+              <button type="button" class="secondary" id="trapped-prev">Previous</button>
+              <button type="button" class="secondary" id="trapped-next">Next</button>
+            </div>
+          </div>
+        </section>
         <section class="card export-card" aria-labelledby="export-heading">
           <div class="card-head"><h2 id="export-heading">Export</h2><span class="tag">mm</span></div>
           <div class="export-row">
             <label class="field"><span>Mesh format</span><select id="mesh-format"><option value="stl">STL</option><option value="3mf">3MF</option></select></label>
             <button id="export" type="button" class="primary" disabled title="Export mesh (Ctrl+E)"><span data-icon="download" aria-hidden="true"></span><span>Export mesh</span></button>
           </div>
+          <button type="button" class="secondary" id="review-export" disabled>Review before saving</button>
           <div id="regular-export-options" data-lattice-view="any" hidden>
             <details class="fold">
               <summary>Export options</summary>
@@ -848,6 +1033,7 @@
     <li><strong>Load a closed solid.</strong> Open or drop an STL or STEP file. STL has no units, so choose the original units after import. STEP converts to millimeters.</li>
     <li><strong>Choose your structure.</strong> Sheet patterns create continuous walls. Strut patterns create beams; thickness means beam diameter.</li>
     <li><strong>Set the scale.</strong> Cell size is the repeating spacing. Start with 8 mm cells and 1.2 mm thickness on the sample block.</li>
+    <li><strong>Build up the history.</strong> The ribbon adds steps to the History on the left; click a step to edit its inputs in the Step panel on the right. Run all runs the history from the top. The settings panels in the rail still work and add their changes as new steps.</li>
     <li><strong>Explore and export.</strong> Generate, orbit, or use Section to look inside. Export contains the full part, including hidden sections.</li>
   </ol>
   <h3>Keyboard shortcuts</h3>
