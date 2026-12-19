@@ -7,10 +7,9 @@
   <meta name="description" content="A local, browser-based studio for turning solid parts into sheet and strut lattices." />
   <title>sIMPLicit — Lattice studio</title>
   <link rel="manifest" href="./app.webmanifest">
-  <script type="module" crossorigin src="./assets/index-C4frx4XE.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/MeshBVH-BI_cRGJk.js">
-  <link rel="modulepreload" crossorigin href="./assets/mesh-Ci21O_L7.js">
-  <link rel="modulepreload" crossorigin href="./assets/engine-protocol-PWyBMLTu.js">
+  <script type="module" crossorigin src="./assets/index-CULb-xha.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/mesh-DwBmsLgE.js">
+  <link rel="modulepreload" crossorigin href="./assets/engine-protocol-Cfi_4yh5.js">
   <link rel="stylesheet" crossorigin href="./assets/index-CIuQ58Es.css">
 </head>
 <body>
@@ -749,7 +748,6 @@
             <div id="mesher-field">
               <label class="field"><span>Mesher</span><select id="mesher"><option value="standard">Standard</option><option value="manifold-dual-contouring">Manifold dual contouring (experimental)</option><option value="webgpu">WebGPU (experimental)</option><option value="webgpu-tolerance">WebGPU deviation target (experimental)</option></select></label>
             </div>
-            <label class="field" id="engine-field" hidden><span>Engine</span><select id="engine"><option value="native" selected>Native · default, desktop app only</option><option value="browser">Browser · reference</option></select><small>Lattices the native engine can't build yet use the browser engine.</small></label>
             <label class="field" id="quality-field"><span>Sample spacing</span><select id="quality"><option value="draft">Draft · faster exploration</option><option value="balanced" selected>Balanced · everyday detail</option><option value="fine">Fine · more detail</option><option value="custom">Set spacing…</option></select></label>
             <label class="field" id="sample-spacing-field" hidden><span>Spacing between samples</span><div class="input-unit"><input type="number" id="sample-spacing" min="0" step="any" value="0.4" required disabled><span>mm</span></div><small>Smaller is finer and slower. The presets above choose it from the cell size and wall thickness, or from the beam diameter for stochastic lattices.</small></label>
             <label class="field" id="mesh-tolerance-field" hidden><span>Mesh deviation target</span><div class="input-unit"><input type="number" id="mesh-tolerance" min="0" step="any" value="0.2" required disabled><span>mm</span></div><small>Checks the implicit surface where supported. Other builds estimate deviation from finer meshes.</small></label>
