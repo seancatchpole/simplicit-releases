@@ -16,6 +16,12 @@ export function analyze_surface(request: Uint8Array): Uint8Array;
 export function build(request: Uint8Array): Uint8Array;
 
 /**
+ * The self-intersection check (crates/simplicit-engine/src/intersections.rs, the same pairs as
+ * `findSelfIntersections`) on an indexed mesh, answering with its report as JSON.
+ */
+export function check_self_intersections(positions: Float32Array, indices: Uint32Array, max_examples: number): string;
+
+/**
  * The engine version, so the page can tell which build it loaded.
  */
 export function engine_version(): string;
@@ -32,22 +38,32 @@ export function repair_mesh(positions: Float32Array, detail: string): Uint8Array
  */
 export function solve_elastic(request: Uint8Array): Uint8Array;
 
+/**
+ * An STL or 3MF file of an indexed mesh moved by `offset` (mm), as the desktop app saves it
+ * (crates/simplicit-engine/src/export.rs): the STL byte for byte the file `binarySTL` writes, the
+ * 3MF holding exactly the files `mesh3MF` packs. `surface_components` goes in the 3MF's
+ * description.
+ */
+export function write_mesh_file(format: string, positions: Float32Array, indices: Uint32Array, offset: Float64Array, name: string, surface_components: number): Uint8Array;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly analyze_surface: (a: number, b: number) => [number, number];
     readonly build: (a: number, b: number) => [number, number];
+    readonly check_self_intersections: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly engine_version: () => [number, number];
     readonly repair_mesh: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly solve_elastic: (a: number, b: number) => [number, number];
+    readonly write_mesh_file: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number, number];
     readonly __wbindgen_exn_store: (a: number) => void;
     readonly __externref_table_alloc: () => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
-    readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __externref_table_dealloc: (a: number) => void;
+    readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_start: () => void;
 }
 
