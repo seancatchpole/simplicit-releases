@@ -91,6 +91,25 @@ export function initThreadPool(num_threads) {
 }
 
 /**
+ * A print check on an exported mesh (crates/simplicit-engine/src/print_checks.rs: the overhang
+ * map or the wall thickness rays) for an encoded request (src/print-check-protocol.js),
+ * answering with the encoded report and arrays.
+ * @param {Uint8Array} request
+ * @returns {Uint8Array}
+ */
+export function print_check(request) {
+    const ptr0 = passArray8ToWasm0(request, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.print_check(ptr0, len0);
+    if (ret[3]) {
+        throw takeFromExternrefTable0(ret[2]);
+    }
+    var v2 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    return v2;
+}
+
+/**
  * Repair mesh (crates/simplicit-engine/src/repair.rs) for a triangle soup in mm at a detail
  * level (fast, balanced or fine), answering with the bytes `decodeRepair` reads.
  * @param {Float32Array} positions

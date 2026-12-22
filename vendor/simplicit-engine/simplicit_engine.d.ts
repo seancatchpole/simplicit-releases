@@ -27,6 +27,13 @@ export function check_self_intersections(positions: Float32Array, indices: Uint3
 export function engine_version(): string;
 
 /**
+ * A print check on an exported mesh (crates/simplicit-engine/src/print_checks.rs: the overhang
+ * map or the wall thickness rays) for an encoded request (src/print-check-protocol.js),
+ * answering with the encoded report and arrays.
+ */
+export function print_check(request: Uint8Array): Uint8Array;
+
+/**
  * Repair mesh (crates/simplicit-engine/src/repair.rs) for a triangle soup in mm at a detail
  * level (fast, balanced or fine), answering with the bytes `decodeRepair` reads.
  */
@@ -54,6 +61,7 @@ export interface InitOutput {
     readonly build: (a: number, b: number) => [number, number];
     readonly check_self_intersections: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly engine_version: () => [number, number];
+    readonly print_check: (a: number, b: number) => [number, number, number, number];
     readonly repair_mesh: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly solve_elastic: (a: number, b: number) => [number, number];
     readonly write_mesh_file: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number, number];
