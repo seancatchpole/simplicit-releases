@@ -7,10 +7,10 @@
   <meta name="description" content="A local, browser-based studio for turning solid parts into sheet and strut lattices." />
   <title>sIMPLicit — Lattice studio</title>
   <link rel="manifest" href="./app.webmanifest">
-  <script type="module" crossorigin src="./assets/index-Y8M-P8hp.js"></script>
+  <script type="module" crossorigin src="./assets/index-qvwqzwoq.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/mesh-C4Fz4PgC.js">
   <link rel="modulepreload" crossorigin href="./assets/engine-protocol-C7A4qyft.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-CIuQ58Es.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-DUitW9DD.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -201,6 +201,12 @@
             <button type="button" class="secondary" id="lattice-check-solid" title="Analyse the full solid part the same way, as the reference row.">Analyse full solid</button>
             <button type="button" class="cancel" id="lattice-check-cancel" hidden>Cancel</button>
           </div>
+          <details class="fold" id="lattice-check-fcm-fold">
+            <summary>Check with finite cells (Rust engine)</summary>
+            <p class="micro">Analyses the same build with FieldCraft's finite cell solver, which integrates the mesh's triangles exactly instead of filling voxels, as an independent check of the voxel result. The load case acts on the lattice's triangles that lie on the fixed and loaded faces, so the design needs a shell or skin there. Two rounds of refinement follow the solution; the result is settled when the last moves it 2% or less. Thin walls are costly, so the memory is estimated first.</p>
+            <label class="field" title="Size of the finite cells. By default 2.2 times the thinnest wall, strut or shell."><span>Cell size (mm)</span><input type="number" id="lattice-check-cell" min="0" step="any"></label>
+            <div class="button-row"><button type="button" class="secondary" id="lattice-check-fcm" title="Analyse the built design with finite cells, after its voxel check.">Check with finite cells</button></div>
+          </details>
           <progress id="lattice-check-progress" max="1" value="0" hidden></progress>
           <p class="micro" id="lattice-check-status" role="status"></p>
           <div class="lattice-check-table" id="lattice-check-table" hidden>
@@ -212,6 +218,18 @@
           </div>
           <p class="micro" id="lattice-check-compare" role="status"></p>
           <div class="button-row"><button type="button" class="secondary" id="lattice-check-clear" hidden>Clear results</button></div>
+          <h4>Convergence study</h4>
+          <p class="micro">Builds the current settings at three sample spacings, the finest being the design's own, and analyses each on the same voxel grid, so only the build resolution changes. Shows how volume, thinnest walls and compliance change, and flags walls thinner than the grids can resolve.</p>
+          <div class="button-row"><button type="button" class="secondary" id="lattice-study-run" title="Build the current settings at three sample spacings and analyse each the same way.">Run convergence study</button></div>
+          <p class="micro" id="lattice-study-status" role="status"></p>
+          <div class="lattice-check-table" id="lattice-study-table" hidden>
+            <table>
+              <thead><tr id="lattice-study-head"></tr></thead>
+              <tbody id="lattice-study-rows"></tbody>
+            </table>
+            <ul class="micro lattice-check-notes" id="lattice-study-notes"></ul>
+          </div>
+          <p class="micro" id="lattice-study-summary" role="status"></p>
 
           <details class="fold" id="stiffness-check">
             <summary>Check stiffness without voxels (Rust engine)</summary>
@@ -220,14 +238,16 @@
             <div class="paired-fields">
               <label class="field" title="Size of the analysis grid's cells. Smaller is more accurate and slower; cells may be thicker than the part's walls."><span>Cell size (mm)</span><input type="number" id="stiffness-cell" min="0" step="any"></label>
               <label class="field" title="Polynomial degree in each cell. Higher is more accurate and slower."><span>Degree</span><select id="stiffness-degree"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+              <label class="check-row" title="Analyses at degree 4 with two refinement rounds that follow the solution, the settings checked against the stress at a hole in a plate (within 0.4% of the peak when the hole is as large as a cell). Slower. Stress at sharp inside corners has no finite limit, and features much smaller than a cell are not resolved."><input id="stiffness-stress" type="checkbox"><span>Compute von Mises stress (degree 4, two refinement rounds)</span></label>
             </div>
             <div class="button-row">
               <button type="button" class="secondary" id="stiffness-run">Analyse</button>
               <button type="button" class="secondary" id="stiffness-cancel" hidden>Cancel analysis</button>
               <button type="button" class="secondary" id="stiffness-colors" aria-pressed="false" hidden>Show displacement contours</button>
+              <button type="button" class="secondary" id="stiffness-stress-colors" aria-pressed="false" hidden>Show von Mises stress</button>
             </div>
             <p class="micro" id="stiffness-status" role="status"></p>
-            <p class="micro stiffness-legend" id="stiffness-legend" hidden><span class="stiffness-ramp" aria-hidden="true"></span> 0 to <span id="stiffness-legend-max"></span> displacement; grey where it was not sampled.</p>
+            <p class="micro stiffness-legend" id="stiffness-legend" hidden><span class="stiffness-ramp" aria-hidden="true"></span> 0 to <span id="stiffness-legend-max"></span> <span id="stiffness-legend-what">displacement</span>; grey where it was not sampled.</p>
           </details>
         </section>
 
@@ -652,6 +672,17 @@
                 </div>
                 <p class="micro" id="density-calibration" role="status"></p>
               </section>
+              <section id="cell-properties-panel" data-lattice-view="analysis" hidden>
+                <h3>Cell stiffness vs density</h3>
+                <p class="micro">Effective stiffness of one repeating cell, relative to the solid material (Poisson's ratio 0.3), from a periodic voxel analysis computed once for each lattice type. Reference data only: it does not change the lattice. A part's stiffness also depends on its shape, skin, cell size and grading; use Loads → Check the built design for that.</p>
+                <label class="field"><span>Quantity</span><select id="cell-properties-quantity"><option value="youngs">Young's modulus</option><option value="shear">Shear modulus</option><option value="bulk">Bulk modulus</option></select></label>
+                <div id="cell-properties-chart" class="cell-properties-figure"></div>
+                <p class="micro" id="cell-properties-status" role="status"></p>
+                <table class="cell-properties-table" id="cell-properties-table" hidden>
+                  <thead><tr><th>Density</th><th>E*/Es</th><th>G*/Es</th><th>ν*</th><th title="Zener anisotropy ratio 2C44/(C11−C12); 1 means isotropic.">Zener</th></tr></thead>
+                  <tbody id="cell-properties-rows"></tbody>
+                </table>
+              </section>
               <section id="strut-print-panel" data-lattice-view="analysis" hidden>
                 <h3>Strut printability</h3>
                 <p class="micro">Checks the strut directions of one cell, printed with +Z up. Struts flatter than the overhang angle print as unsupported bridges between joints; long ones can sag or break off.</p>
@@ -914,6 +945,26 @@
               <li>Above limit</li><li>Within limit</li><li>On plate</li><li>Other faces</li>
             </ul>
             <label class="check-row"><input type="checkbox" id="overhang-map" /> Show export map in Lattice and Overlay</label>
+          </div>
+        </section>
+        <section class="card" id="orientation-card" hidden aria-labelledby="orientation-heading">
+          <div class="card-head"><h2 id="orientation-heading">Build orientation</h2><span class="tag">Export mesh</span></div>
+          <p class="micro">Compares the six axes, the current build direction and any you add, at the overhang limit above. Advice only. The part and the exported file are not rotated.</p>
+          <label class="field"><span>Build up (X, Y, Z)</span><input type="text" id="orientation-vector" placeholder="1, 0, 1" autocomplete="off" /></label>
+          <div class="button-row">
+            <button type="button" class="secondary" id="add-orientation">Add direction</button>
+            <button type="button" class="secondary" id="add-orientation-face" disabled title="Select a flat STEP face in Part first">Add picked face down</button>
+          </div>
+          <p class="micro" id="orientation-extra"><span id="orientation-added" hidden></span> <button type="button" class="link-button" id="clear-orientations" hidden>Remove added</button></p>
+          <button type="button" class="secondary" id="compare-orientations">Compare directions</button>
+          <p class="micro" role="status" id="orientation-status"></p>
+          <div id="orientation-results" hidden>
+            <p class="micro" id="orientation-pockets"></p>
+            <table id="orientation-table">
+              <thead><tr><th scope="col">Build up</th><th scope="col">Support mm²</th><th scope="col">Height mm</th><th scope="col"><span class="sr-only">Choose</span></th></tr></thead>
+              <tbody id="orientation-rows"></tbody>
+            </table>
+            <p class="micro">Support area is the down-facing area above the limit, without plate contact. It does not estimate support volume.</p>
           </div>
         </section>
         <section class="card" id="wall-card" hidden aria-labelledby="wall-heading">
