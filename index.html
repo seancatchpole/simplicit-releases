@@ -7,10 +7,10 @@
   <meta name="description" content="A local, browser-based studio for turning solid parts into sheet and strut lattices." />
   <title>sIMPLicit — Lattice studio</title>
   <link rel="manifest" href="./app.webmanifest">
-  <script type="module" crossorigin src="./assets/index-07ZWIPVF.js"></script>
+  <script type="module" crossorigin src="./assets/index-DfoSt0tE.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/mesh-CvuESO1M.js">
   <link rel="modulepreload" crossorigin href="./assets/engine-protocol-C7A4qyft.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-LltSbCQw.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-v1RrNLpL.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -139,8 +139,17 @@
         </section>
 
         <section class="pane" data-panel-pane="loads" aria-label="Analyse loads">
-          <p class="micro">Linear static, small displacement, single load case.</p>
-          <h3>Load case</h3>
+          <p class="micro">Linear static, small displacement. Solves the selected load case.</p>
+          <h3>Load cases</h3>
+          <div class="paired-fields">
+            <label class="field"><span>Load case</span><select id="load-case-select"></select></label>
+            <label class="field"><span>Name</span><input type="text" id="load-case-name" maxlength="60" autocomplete="off"></label>
+          </div>
+          <label class="field" id="load-case-weight-field" title="Weight of this case's compliance in the optimiser's objective. 0: not used." hidden><span>Weight in optimisation</span><input type="number" id="load-case-weight" min="0" step="any" value="1"></label>
+          <div class="button-row">
+            <button type="button" class="secondary" id="load-case-new" title="Copies the selected load case. Material and face angle are shared.">New load case</button>
+            <button type="button" class="secondary" id="load-case-delete" hidden>Delete load case</button>
+          </div>
           <div class="paired-fields">
             <label class="field" title="Use your material's value. The default is a generic stiff polymer."><span>Young's modulus (MPa)</span><input type="number" id="stiffness-modulus" min="0" step="any" value="2000"></label>
             <label class="field"><span>Poisson ratio</span><input type="number" id="stiffness-poisson" min="-0.99" max="0.49" step="any" value="0.35"></label>
@@ -246,23 +255,36 @@
         </section>
 
         <section class="pane" data-panel-pane="optimise" aria-label="Topology optimisation">
-          <p class="micro">Removes the material that carries the least load and keeps the part as stiff as it can be at the volume you choose. One static load case, linear and small displacements. It does not limit stress, and it does not check how the shape would be made.</p>
+          <p class="micro">SIMP on voxels, linear static, all weighted load cases.</p>
           <h3>What may change</h3>
           <p class="micro" id="optimize-loads" role="status"></p>
           <p class="micro" id="optimize-regions" role="status"></p>
           <div class="button-row">
-            <button type="button" class="secondary" id="optimize-open-loads">Load case</button>
+            <button type="button" class="secondary" id="optimize-open-loads">Load cases</button>
             <button type="button" class="secondary" id="optimize-open-regions">Regions</button>
           </div>
+          <label class="field"><span>Objective</span><select id="optimize-objective"><option value="stiffness">Min compliance</option><option value="volume">Min volume</option></select></label>
           <div class="paired-fields">
-            <label class="field" title="How much of the part's volume to keep, counting the faces and regions that must stay and leaving out exclude regions."><span>Material to keep (%)</span><input type="number" id="optimize-keep" min="1" max="99" step="any" value="40"></label>
+            <label class="field" id="optimize-keep-field" title="How much of the part's volume to keep, counting the faces and regions that must stay and leaving out exclude regions."><span>Material to keep (%)</span><input type="number" id="optimize-keep" min="1" max="99" step="any" value="40"></label>
             <label class="field" title="Depth of material that stays under every fixed and loaded face. At least one voxel."><span>Keep under those faces (mm)</span><input type="number" id="optimize-depth" min="0" step="any"></label>
           </div>
           <div class="paired-fields">
             <label class="field" title="Edge length of the optimiser's voxels. Smaller gives finer detail and takes longer."><span>Voxel size (mm)</span><input type="number" id="optimize-spacing" min="0" step="any"></label>
             <label class="field" title="Radius of the density filter: members and gaps much thinner than this do not form. At least 1.5 voxels."><span>Smallest feature (mm)</span><input type="number" id="optimize-filter" min="0" step="any"></label>
           </div>
-          <label class="field" title="The optimisation usually stops earlier, when the design or its stiffness stops changing."><span>Iteration limit</span><input type="number" id="optimize-iterations" min="1" max="1000" step="1" value="120"></label>
+          <label class="field" title="The optimisation usually stops earlier, when the design or its stiffness stops changing."><span>Iteration limit</span><input type="number" id="optimize-iterations" min="1" max="1000" step="1" placeholder="120 (suggested)"></label>
+          <h3>Constraints</h3>
+          <div class="paired-fields">
+            <label class="field" title="The loaded faces' mean displacement along the force, in every load case. Empty: no limit."><span>Max displacement (mm)</span><input type="number" id="optimize-max-displacement" min="0" step="any" placeholder="No limit"></label>
+            <label class="field" title="Von Mises at the voxel centres, in every load case, except in the material kept under fixed and loaded faces. Empty: no limit."><span>Max von Mises (MPa)</span><input type="number" id="optimize-max-stress" min="0" step="any" placeholder="No limit"></label>
+          </div>
+          <p class="micro" id="optimize-stress-note" hidden>Voxel-centre stress. Surface peaks read higher, most at sharp internal corners. Verify with von Mises stress in Loads.</p>
+          <label class="field" title="Applies to surfaces the optimiser makes. Original faces and material kept under fixed and loaded faces are not changed."><span>Process</span><select id="optimize-process"><option value="">None</option><option value="print">Additive, 45° overhang</option><option value="mould">Moulding or casting</option><option value="mill">Milling</option><option value="extrude">Extrusion</option></select></label>
+          <label class="field" id="optimize-up-field" hidden><span>Build direction</span><select id="optimize-up"><option value="+x">+X</option><option value="-x">−X</option><option value="+y">+Y</option><option value="-y">−Y</option><option value="+z" selected>+Z</option><option value="-z">−Z</option></select></label>
+          <label class="field" id="optimize-axis-field" hidden><span id="optimize-axis-label">Draw axis</span><select id="optimize-axis"><option value="x">X</option><option value="y">Y</option><option value="z" selected>Z</option></select></label>
+          <fieldset class="optimize-choices" id="optimize-tools" hidden><legend>Tool access from</legend><label class="check-row"><input type="checkbox" data-optimize-tool="+x"><span>+X</span></label><label class="check-row"><input type="checkbox" data-optimize-tool="-x"><span>−X</span></label><label class="check-row"><input type="checkbox" data-optimize-tool="+y"><span>+Y</span></label><label class="check-row"><input type="checkbox" data-optimize-tool="-y"><span>−Y</span></label><label class="check-row"><input type="checkbox" data-optimize-tool="+z" checked><span>+Z</span></label><label class="check-row"><input type="checkbox" data-optimize-tool="-z"><span>−Z</span></label></fieldset>
+          <p class="micro" id="optimize-process-note"></p>
+          <fieldset class="optimize-choices optimize-mirrors" title="Mirror planes normal to these axes, at an offset from the part centre (mm)."><legend>Symmetry plane normal, offset (mm)</legend><label class="check-row"><input type="checkbox" data-optimize-mirror="x"><span>X</span></label><input type="number" step="any" placeholder="0" data-optimize-mirror-at="x" aria-label="X plane offset (mm)" title="Offset from the part centre (mm)"><label class="check-row"><input type="checkbox" data-optimize-mirror="y"><span>Y</span></label><input type="number" step="any" placeholder="0" data-optimize-mirror-at="y" aria-label="Y plane offset (mm)" title="Offset from the part centre (mm)"><label class="check-row"><input type="checkbox" data-optimize-mirror="z"><span>Z</span></label><input type="number" step="any" placeholder="0" data-optimize-mirror-at="z" aria-label="Z plane offset (mm)" title="Offset from the part centre (mm)"></fieldset>
           <p class="micro" id="optimize-estimate" role="status"></p>
           <div class="button-row">
             <button type="button" class="primary" id="optimize-run">Optimise</button>
