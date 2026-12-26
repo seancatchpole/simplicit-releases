@@ -7,10 +7,10 @@
   <meta name="description" content="A local, browser-based studio for turning solid parts into sheet and strut lattices." />
   <title>sIMPLicit — Lattice studio</title>
   <link rel="manifest" href="./app.webmanifest">
-  <script type="module" crossorigin src="./assets/index-qvwqzwoq.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/mesh-C4Fz4PgC.js">
+  <script type="module" crossorigin src="./assets/index-07ZWIPVF.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/mesh-CvuESO1M.js">
   <link rel="modulepreload" crossorigin href="./assets/engine-protocol-C7A4qyft.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-DUitW9DD.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-LltSbCQw.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -139,7 +139,7 @@
         </section>
 
         <section class="pane" data-panel-pane="loads" aria-label="Analyse loads">
-          <p class="micro">Fix some faces, apply a force to others, and solve for displacement and strain energy density. The strain energy can then grade the lattice: thicker where the solid part carries more load, thinner where it carries less. Linear static analysis, small displacements, one load case.</p>
+          <p class="micro">Linear static, small displacement, single load case.</p>
           <h3>Load case</h3>
           <div class="paired-fields">
             <label class="field" title="Use your material's value. The default is a generic stiff polymer."><span>Young's modulus (MPa)</span><input type="number" id="stiffness-modulus" min="0" step="any" value="2000"></label>
@@ -157,11 +157,10 @@
             <label class="field"><span>Force Y (N)</span><input type="number" id="stiffness-force-y" step="any" value="0"></label>
             <label class="field"><span>Force Z (N)</span><input type="number" id="stiffness-force-z" step="any" value="-100"></label>
           </div>
-          <p class="micro">The load case is saved with the part in the project.</p>
 
-          <h3>Analyse the part</h3>
-          <p class="micro">Fills the part with cubes (voxels) and solves on them: with the Rust solver in the desktop app or as WebAssembly, otherwise in the browser. Preserve and exclude regions count.</p>
-          <label class="field" title="Edge length of the analysis voxels. Smaller follows the part more closely and needs more memory and time. Thin walls need at least two voxels across."><span>Voxel size (mm)</span><input type="number" id="voxel-spacing" min="0" step="any"></label>
+          <h3>Voxel FEA</h3>
+          <p class="micro">Solid part, including preserve and exclude regions.</p>
+          <label class="field" title="Voxel edge length. Minimum two voxels across thin walls."><span>Voxel size (mm)</span><input type="number" id="voxel-spacing" min="0" step="any"></label>
           <p class="micro" id="voxel-estimate" role="status"></p>
           <div class="button-row">
             <button type="button" class="primary" id="voxel-run">Analyse</button>
@@ -169,17 +168,15 @@
           </div>
           <progress id="voxel-progress" max="1" value="0" hidden></progress>
           <p class="micro" id="voxel-status" role="status"></p>
-          <label class="field" id="voxel-show-field" hidden><span>Contour plot</span><select id="voxel-show"><option value="none">None (show the part)</option><option value="displacement" selected>Displacement magnitude</option><option value="energy">Strain energy density</option></select></label>
-          <p class="micro stiffness-legend" id="voxel-legend" hidden><span class="stiffness-ramp" aria-hidden="true"></span> <span id="voxel-legend-text"></span></p>
 
-          <h3>Grade the lattice from the analysis</h3>
-          <p class="micro">Adds a "From analysis" field to Fields: strain energy averaged over about one cell sets a target density, which the cell's own calibration turns into thickness. Sheet and strut cells with a Cartesian layout.</p>
+          <h3>Grade lattice</h3>
+          <p class="micro">Thickness from strain energy density, averaged over one cell. Sheet and strut cells, Cartesian layout.</p>
           <div class="paired-fields">
             <label class="field"><span>Minimum thickness (mm)</span><input type="number" id="grade-minimum" min="0.01" step="any" value="0.5"></label>
             <label class="field"><span>Maximum thickness (mm)</span><input type="number" id="grade-maximum" min="0.01" step="any" value="1.5"></label>
           </div>
           <div class="paired-fields">
-            <label class="field" title="How strongly the energy grades the lattice. 0 is uniform, 0.5 the usual choice, 1 follows the energy closely."><span>Grading strength</span><input type="number" id="grade-strength" min="0" max="2" step="0.1" value="0.5"></label>
+            <label class="field" title="Exponent on strain energy density. 0: uniform. Typical: 0.5."><span>Grading strength</span><input type="number" id="grade-strength" min="0" max="2" step="0.1" value="0.5"></label>
             <label class="field"><span>Fit to</span><select id="grade-mode"><option value="volume">Part volume</option><option value="mass">Part mass</option><option value="range">Thickness range</option></select></label>
           </div>
           <div class="paired-fields" id="grade-target-fields">
@@ -188,24 +185,24 @@
           </div>
           <div class="button-row">
             <button type="button" class="secondary" id="grade-run" disabled>Grade lattice from analysis</button>
-            <button type="button" class="secondary" id="grade-compare" hidden title="Builds the graded lattice and a uniform lattice of the same estimated volume, and compares their measured volumes.">Compare with uniform</button>
+            <button type="button" class="secondary" id="grade-compare" hidden title="Builds graded and uniform lattices of equal estimated volume and compares measured volumes.">Compare with uniform</button>
           </div>
           <p class="micro" id="grade-status" role="status"></p>
 
-          <h3>Check the built design</h3>
-          <p class="micro">Analyses the mesh you built, under the load case above, on three voxel grids, each finer than the last. Voxels on the surface count by the share of them that is material. The way the compliance changes from grid to grid gives an estimate of the finest grid's error. A result is verified when that estimate is 5% or less and the voxels hold the mesh volume within 2%.</p>
-          <label class="field" title="Edge length of the finest voxels. By default a third of the thinnest wall, strut or shell, so it has three voxels across."><span>Finest voxel size (mm)</span><input type="number" id="lattice-check-spacing" min="0" step="any"></label>
+          <h3>Check built design</h3>
+          <p class="micro" title="Boundary voxels are weighted by their volume fraction. The error is extrapolated from the compliance on the three grids.">Voxel FEA of the built mesh on three grids. Verified: estimated error ≤ 5%, volume error ≤ 2%.</p>
+          <label class="field" title="Finest voxel edge length. Default: 1/3 of the thinnest wall, strut or shell."><span>Finest voxel size (mm)</span><input type="number" id="lattice-check-spacing" min="0" step="any"></label>
           <p class="micro" id="lattice-check-estimate" role="status"></p>
           <div class="button-row">
-            <button type="button" class="primary" id="lattice-check-run" title="Analyse the lattice that was built last, as it would be exported.">Analyse built design</button>
-            <button type="button" class="secondary" id="lattice-check-solid" title="Analyse the full solid part the same way, as the reference row.">Analyse full solid</button>
+            <button type="button" class="primary" id="lattice-check-run" title="Analyse the last built lattice, as exported.">Analyse built design</button>
+            <button type="button" class="secondary" id="lattice-check-solid" title="Analyse the solid part as the reference.">Analyse full solid</button>
             <button type="button" class="cancel" id="lattice-check-cancel" hidden>Cancel</button>
           </div>
           <details class="fold" id="lattice-check-fcm-fold">
-            <summary>Check with finite cells (Rust engine)</summary>
-            <p class="micro">Analyses the same build with FieldCraft's finite cell solver, which integrates the mesh's triangles exactly instead of filling voxels, as an independent check of the voxel result. The load case acts on the lattice's triangles that lie on the fixed and loaded faces, so the design needs a shell or skin there. Two rounds of refinement follow the solution; the result is settled when the last moves it 2% or less. Thin walls are costly, so the memory is estimated first.</p>
-            <label class="field" title="Size of the finite cells. By default 2.2 times the thinnest wall, strut or shell."><span>Cell size (mm)</span><input type="number" id="lattice-check-cell" min="0" step="any"></label>
-            <div class="button-row"><button type="button" class="secondary" id="lattice-check-fcm" title="Analyse the built design with finite cells, after its voxel check.">Check with finite cells</button></div>
+            <summary>Finite cell check (Rust engine)</summary>
+            <p class="micro">Independent check with the finite cell method. Requires a shell or skin at fixed and loaded faces. Two adaptive refinement rounds; settled: last change ≤ 2%.</p>
+            <label class="field" title="Default: 2.2 × the thinnest wall, strut or shell."><span>Cell size (mm)</span><input type="number" id="lattice-check-cell" min="0" step="any"></label>
+            <div class="button-row"><button type="button" class="secondary" id="lattice-check-fcm" title="Run after the voxel check of the built design.">Check with finite cells</button></div>
           </details>
           <progress id="lattice-check-progress" max="1" value="0" hidden></progress>
           <p class="micro" id="lattice-check-status" role="status"></p>
@@ -219,8 +216,8 @@
           <p class="micro" id="lattice-check-compare" role="status"></p>
           <div class="button-row"><button type="button" class="secondary" id="lattice-check-clear" hidden>Clear results</button></div>
           <h4>Convergence study</h4>
-          <p class="micro">Builds the current settings at three sample spacings, the finest being the design's own, and analyses each on the same voxel grid, so only the build resolution changes. Shows how volume, thinnest walls and compliance change, and flags walls thinner than the grids can resolve.</p>
-          <div class="button-row"><button type="button" class="secondary" id="lattice-study-run" title="Build the current settings at three sample spacings and analyse each the same way.">Run convergence study</button></div>
+          <p class="micro">Volume, minimum wall and compliance at three build sample spacings, on a fixed voxel grid.</p>
+          <div class="button-row"><button type="button" class="secondary" id="lattice-study-run" title="Builds and analyses the current settings at three sample spacings.">Run convergence study</button></div>
           <p class="micro" id="lattice-study-status" role="status"></p>
           <div class="lattice-check-table" id="lattice-study-table" hidden>
             <table>
@@ -232,25 +229,81 @@
           <p class="micro" id="lattice-study-summary" role="status"></p>
 
           <details class="fold" id="stiffness-check">
-            <summary>Check stiffness without voxels (Rust engine)</summary>
-            <p class="micro">Analyses the part as it is, without voxels, with FieldCraft's finite cell solver, using the load case above.</p>
-            <p class="micro" id="stiffness-desktop-note">Needs the Rust engine: the desktop app, or a browser that loads its WebAssembly build.</p>
+            <summary>Finite cell FEA (Rust engine)</summary>
+            <p class="micro">Solid part, imported geometry. Displacement and von Mises stress.</p>
+            <p class="micro" id="stiffness-desktop-note">Rust engine not available.</p>
             <div class="paired-fields">
-              <label class="field" title="Size of the analysis grid's cells. Smaller is more accurate and slower; cells may be thicker than the part's walls."><span>Cell size (mm)</span><input type="number" id="stiffness-cell" min="0" step="any"></label>
-              <label class="field" title="Polynomial degree in each cell. Higher is more accurate and slower."><span>Degree</span><select id="stiffness-degree"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
-              <label class="check-row" title="Analyses at degree 4 with two refinement rounds that follow the solution, the settings checked against the stress at a hole in a plate (within 0.4% of the peak when the hole is as large as a cell). Slower. Stress at sharp inside corners has no finite limit, and features much smaller than a cell are not resolved."><input id="stiffness-stress" type="checkbox"><span>Compute von Mises stress (degree 4, two refinement rounds)</span></label>
+              <label class="field" title="Finite cell size. May exceed wall thickness."><span>Cell size (mm)</span><input type="number" id="stiffness-cell" min="0" step="any"></label>
+              <label class="field" title="Polynomial degree of the shape functions."><span>Degree</span><select id="stiffness-degree"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+              <label class="check-row" title="Degree 4, two adaptive refinement rounds. Verified against a plate with a hole: peak within 0.4% at hole diameter = cell size. Unbounded at sharp re-entrant corners; features much smaller than a cell are not resolved."><input id="stiffness-stress" type="checkbox"><span>Von Mises stress (degree 4, two refinement rounds)</span></label>
             </div>
             <div class="button-row">
               <button type="button" class="secondary" id="stiffness-run">Analyse</button>
               <button type="button" class="secondary" id="stiffness-cancel" hidden>Cancel analysis</button>
-              <button type="button" class="secondary" id="stiffness-colors" aria-pressed="false" hidden>Show displacement contours</button>
-              <button type="button" class="secondary" id="stiffness-stress-colors" aria-pressed="false" hidden>Show von Mises stress</button>
             </div>
             <p class="micro" id="stiffness-status" role="status"></p>
-            <p class="micro stiffness-legend" id="stiffness-legend" hidden><span class="stiffness-ramp" aria-hidden="true"></span> 0 to <span id="stiffness-legend-max"></span> <span id="stiffness-legend-what">displacement</span>; grey where it was not sampled.</p>
           </details>
         </section>
 
+        <section class="pane" data-panel-pane="optimise" aria-label="Topology optimisation">
+          <p class="micro">Removes the material that carries the least load and keeps the part as stiff as it can be at the volume you choose. One static load case, linear and small displacements. It does not limit stress, and it does not check how the shape would be made.</p>
+          <h3>What may change</h3>
+          <p class="micro" id="optimize-loads" role="status"></p>
+          <p class="micro" id="optimize-regions" role="status"></p>
+          <div class="button-row">
+            <button type="button" class="secondary" id="optimize-open-loads">Load case</button>
+            <button type="button" class="secondary" id="optimize-open-regions">Regions</button>
+          </div>
+          <div class="paired-fields">
+            <label class="field" title="How much of the part's volume to keep, counting the faces and regions that must stay and leaving out exclude regions."><span>Material to keep (%)</span><input type="number" id="optimize-keep" min="1" max="99" step="any" value="40"></label>
+            <label class="field" title="Depth of material that stays under every fixed and loaded face. At least one voxel."><span>Keep under those faces (mm)</span><input type="number" id="optimize-depth" min="0" step="any"></label>
+          </div>
+          <div class="paired-fields">
+            <label class="field" title="Edge length of the optimiser's voxels. Smaller gives finer detail and takes longer."><span>Voxel size (mm)</span><input type="number" id="optimize-spacing" min="0" step="any"></label>
+            <label class="field" title="Radius of the density filter: members and gaps much thinner than this do not form. At least 1.5 voxels."><span>Smallest feature (mm)</span><input type="number" id="optimize-filter" min="0" step="any"></label>
+          </div>
+          <label class="field" title="The optimisation usually stops earlier, when the design or its stiffness stops changing."><span>Iteration limit</span><input type="number" id="optimize-iterations" min="1" max="1000" step="1" value="120"></label>
+          <p class="micro" id="optimize-estimate" role="status"></p>
+          <div class="button-row">
+            <button type="button" class="primary" id="optimize-run">Optimise</button>
+            <button type="button" class="secondary" id="optimize-stop" title="Finish this iteration and keep the shape it has." hidden>Stop and keep</button>
+            <button type="button" class="cancel" id="optimize-cancel" hidden>Cancel</button>
+          </div>
+          <progress id="optimize-progress" max="1" hidden></progress>
+          <svg id="optimize-chart" class="optimize-chart" role="img" aria-label="Compliance at each iteration, log scale" preserveAspectRatio="none" hidden></svg>
+          <p class="micro" id="optimize-chart-label"></p>
+          <p class="micro" id="optimize-status" role="status"></p>
+          <div class="button-row"><button type="button" class="secondary" id="optimize-restore" title="Goes back to the part before it was optimised." hidden>Restore original part</button></div>
+          <div id="optimize-shape" hidden>
+            <h3>Optimised shape</h3>
+            <p class="micro">The part's own faces stay exactly where they were. The new surfaces follow the optimised material, smoothed, and are placed so the volume meets the target.</p>
+            <label class="field" title="Grid used to make the surface. Finer follows edges more closely and gives more triangles."><span>Surface detail</span><select id="optimize-detail"><option value="coarse">Coarse</option><option value="balanced" selected>Balanced</option><option value="fine">Fine</option></select></label>
+            <p class="micro" id="optimize-shape-status" role="status"></p>
+            <p class="micro" id="optimize-stale" role="status" hidden></p>
+            <div class="button-row">
+              <button type="button" class="secondary" id="optimize-check" title="Analyses the shape, the full part and the part trimmed evenly to the same volume, each on three voxel grids finer than the optimiser's.">Check stiffness</button>
+              <button type="button" class="primary" id="optimize-use" title="Replaces the part with this shape, so lattices, shells and checks work on it.">Use as the part</button>
+              <button type="button" class="text-button" id="optimize-discard">Discard</button>
+            </div>
+            <p class="micro" id="optimize-check-status" role="status"></p>
+            <div class="button-row"><button type="button" class="text-button" id="optimize-open-results">Results table in Loads</button></div>
+          </div>
+        </section>
+
+        <section class="pane" data-panel-pane="variants" aria-label="Design variants">
+          <p class="micro">Save this design under a name, change it, and save again. A variant keeps all its settings and its History. Its mesh is built again when you need it. Variants are saved with the project.</p>
+          <label class="field"><span>Variant name</span><input type="text" id="variant-name" maxlength="80" placeholder="Variant 1"></label>
+          <div class="button-row"><button type="button" class="primary" id="variant-save" disabled>Save current design</button></div>
+          <p class="micro" id="variant-status" role="status"></p>
+          <div class="button-row"><button type="button" class="secondary" id="variant-undo" hidden>Undo delete</button></div>
+          <p class="micro" id="variant-empty">No variants yet.</p>
+          <ul class="variant-list" id="variant-list" aria-label="Saved variants"></ul>
+          <div class="button-row">
+            <button type="button" class="secondary" id="variant-measure" title="Build each variant that has no results on this part, and keep its volume, voids and mesh checks. The design on screen stays as it is." disabled>Measure variants</button>
+            <button type="button" class="secondary" id="variant-compare" title="Tick two variants to see them side by side." disabled>Compare side by side</button>
+          </div>
+          <p class="micro">Mass needs the material density, in Results. A variant gets a stiffness result when its built design is checked in Loads.</p>
+        </section>
         <section class="pane script-pane" data-panel-pane="script" aria-label="History">
           <p class="micro">Python-style code, run top to bottom. Add steps from the ribbon and click a step to edit its inputs. Changes made in the settings panels are added as new steps. Saved with the project; unchanged steps are reused when you run.</p>
           <div class="script-toolbar">
@@ -813,6 +866,18 @@
         <button id="wireframe" type="button" class="tool-button" title="Toggle wireframe (W)" aria-label="Toggle wireframe" aria-pressed="false"><span data-icon="wire" aria-hidden="true"></span></button>
       </div>
     </div>
+    <div class="result-labels" id="result-labels"></div>
+    <section class="result-legend" id="result-legend" aria-label="Contour legend" hidden>
+      <h2 id="result-legend-name"></h2>
+      <small id="result-legend-unit"></small>
+      <input type="number" id="result-high" step="any" aria-label="Legend maximum">
+      <div class="result-legend-scale"><i id="result-legend-ramp" aria-hidden="true"></i><div id="result-legend-ticks"></div></div>
+      <input type="number" id="result-low" step="any" aria-label="Legend minimum">
+      <button type="button" class="secondary" id="result-range-reset" title="Return to the automatic range" hidden>* Manual range: reset</button>
+      <small id="result-legend-scale"></small>
+      <small id="result-legend-grey" hidden></small>
+      <small class="warning" id="result-legend-stale" hidden>Out of date</small>
+    </section>
     <div class="cutaway">
       <label><input type="checkbox" id="section-enabled" /> Section</label>
       <select id="section-axis" aria-label="Section axis"><option>X</option><option>Y</option><option selected>Z</option><option disabled>Face</option></select>
@@ -857,6 +922,39 @@
         </section>
       </div>
       <div id="legacy-inspector">
+        <section class="card result-card" id="result-card" hidden>
+          <div class="card-head"><h2>Analysis results</h2></div>
+          <label class="field result-pick" id="result-source-field" hidden><span>Result</span><select id="result-source"></select></label>
+          <label class="field result-pick"><span>Quantity</span><select id="result-quantity"></select></label>
+          <label class="field" id="result-yield-field" hidden><span>Yield strength σy (MPa)</span><input type="number" id="result-yield" min="0" step="any"></label>
+          <p class="micro" id="result-info"></p>
+          <p class="micro warning" id="result-note"></p>
+          <p class="micro warning" id="result-stale" role="status"></p>
+          <label class="check-row"><input id="result-grey" type="checkbox"><span>Grey out-of-range values</span></label>
+          <fieldset class="result-deformation" id="result-deformation">
+            <legend>Deformation</legend>
+            <label class="field" title="Displacement multiplier for display. 1: true scale."><span>Scale factor</span><input type="number" id="result-scale" min="0" step="any"></label>
+            <input type="range" id="result-scale-slider" min="0" aria-label="Deformation scale factor">
+            <div class="button-row">
+              <button type="button" class="secondary" id="result-scale-off" aria-pressed="false">Off</button>
+              <button type="button" class="secondary" id="result-scale-true" aria-pressed="false">1×</button>
+              <button type="button" class="secondary" id="result-scale-auto" aria-pressed="true">Auto</button>
+              <button type="button" class="secondary" id="result-animate" aria-pressed="false">Animate</button>
+            </div>
+            <label class="check-row"><input id="result-outline" type="checkbox" checked><span>Undeformed outline</span></label>
+          </fieldset>
+          <fieldset class="result-deformation" id="result-probe">
+            <legend>Probe</legend>
+            <label class="check-row"><input id="result-extremes" type="checkbox" checked><span>Min/max markers</span></label>
+            <label class="field" title="Click the part to add a probe. Face: area-weighted mean, minimum and maximum."><span>Selection</span><select id="result-probe-mode"><option value="point">Point</option><option value="face">Face</option></select></label>
+            <div class="button-row"><button type="button" class="secondary" id="result-probe-clear" disabled>Clear probes</button><span class="micro" id="result-probe-count" role="status"></span></div>
+          </fieldset>
+          <fieldset class="result-deformation">
+            <legend>Boundary conditions</legend>
+            <label class="check-row"><input id="result-loads" type="checkbox" checked><span>Loads</span></label>
+            <label class="check-row"><input id="result-constraints" type="checkbox" checked><span>Constraints</span></label>
+          </fieldset>
+        </section>
         <div id="regular-inspector">
           <section class="card hero-card">
             <div class="hero-label">Whole-part density <small>estimated</small></div>
@@ -893,6 +991,20 @@
           <div class="card-head"><h2>Material</h2></div>
           <label class="field"><span>Material density (g/cm³)</span><input id="material-density" type="number" min="0" step="any" placeholder="Optional"></label>
           <dl class="stats"><div><dt>Mesh volume</dt><dd id="mesh-volume">—</dd></div><div><dt>Estimated mass</dt><dd id="mesh-mass">—</dd></div></dl>
+          <details class="fold" id="target-mass">
+            <summary>Target mass</summary>
+            <p class="micro">Builds the design with one setting changed until the part has this mass, within 0.5%. Mass is the closed mesh's volume times the density, shell and solid regions included. Supports, trapped powder and shrinkage are not. The design changes only when you press Apply.</p>
+            <label class="field"><span>Target</span><div class="input-unit"><input id="mass-target" type="number" min="0" step="any"><span>g</span></div></label>
+            <label class="field"><span>Setting to vary</span><select id="mass-parameter"></select></label>
+            <label class="field"><span>Lower limit</span><div class="input-unit"><input id="mass-low" type="number" step="any"><span id="mass-low-unit">mm</span></div></label>
+            <label class="field"><span>Upper limit</span><div class="input-unit"><input id="mass-high" type="number" step="any"><span id="mass-high-unit">mm</span></div></label>
+            <p class="micro" id="mass-excluded"></p>
+            <div class="button-row">
+              <button type="button" class="secondary" id="mass-solve" disabled>Solve for mass</button>
+              <button type="button" class="primary" id="mass-apply" hidden>Apply</button>
+            </div>
+            <p class="micro" id="mass-status" role="status"></p>
+          </details>
         </section>
         <section class="card" id="process-card" aria-labelledby="process-heading">
           <div class="card-head"><h2 id="process-heading">Process limits</h2><span class="tag">Project</span></div>
@@ -1102,6 +1214,24 @@
     <p>STEP is tessellated at 0.05 mm tolerance by default (0.02 or 0.01 mm under STEP accuracy). Output is STL, not editable STEP. No structural simulation or automatic mesh repair is included.</p>
   </details>
   <p class="micro">All application libraries and the CAD importer are served locally. No geometry uploads, remote fonts, or cloud processing.</p>
+</dialog>
+<dialog id="variant-dialog" aria-labelledby="variant-dialog-title">
+  <button type="button" class="dialog-close" id="variant-dialog-close" aria-label="Close comparison">×</button>
+  <h2 id="variant-dialog-title">Compare variants</h2>
+  <div class="dialog-columns">
+    <div><h3 id="variant-title-1"></h3><div class="variant-view" id="variant-view-1"></div></div>
+    <div><h3 id="variant-title-2"></h3><div class="variant-view" id="variant-view-2"></div></div>
+  </div>
+  <div class="variant-section">
+    <label class="check-row"><input type="checkbox" id="variant-section"> Section both</label>
+    <select id="variant-section-axis" aria-label="Section axis" disabled><option>X</option><option>Y</option><option selected>Z</option></select>
+    <input type="range" id="variant-section-position" aria-label="Section position" min="0" max="100" step="0.5" value="50" disabled>
+  </div>
+  <ul class="micro variant-notes" id="variant-notes"></ul>
+  <div class="variant-tables">
+    <table><thead><tr><th scope="col">Results</th><th scope="col" data-variant-name="1"></th><th scope="col" data-variant-name="2"></th><th scope="col">Change</th></tr></thead><tbody id="variant-results"></tbody></table>
+    <table><thead><tr><th scope="col">Settings that differ</th><th scope="col" data-variant-name="1"></th><th scope="col" data-variant-name="2"></th><th></th></tr></thead><tbody id="variant-changes"></tbody></table>
+  </div>
 </dialog>
 <dialog id="cell-dialog" aria-labelledby="cell-dialog-title">
   <button class="dialog-close" id="close-cell" aria-label="Close unit cell preview">×</button>
