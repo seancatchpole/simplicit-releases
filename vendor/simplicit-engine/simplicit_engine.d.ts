@@ -40,6 +40,13 @@ export function print_check(request: Uint8Array): Uint8Array;
 export function repair_mesh(positions: Float32Array, detail: string): Uint8Array;
 
 /**
+ * Slices the lattice an encoded request describes (crates/simplicit-engine/src/slices.rs,
+ * `options.slices`) without building its mesh. `take(bytes, fraction)` gets the file in pieces of
+ * about 1 MB, in order, and empty ones that only report progress. Answers with the report as JSON.
+ */
+export function slice_file(request: Uint8Array, take: Function): string;
+
+/**
  * The voxel elasticity solve (crates/simplicit-engine/src/fea.rs) for an encoded request
  * (src/fea-protocol.js), answering with the encoded result.
  */
@@ -63,6 +70,7 @@ export interface InitOutput {
     readonly engine_version: () => [number, number];
     readonly print_check: (a: number, b: number) => [number, number, number, number];
     readonly repair_mesh: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly slice_file: (a: number, b: number, c: any) => [number, number, number, number];
     readonly solve_elastic: (a: number, b: number) => [number, number];
     readonly write_mesh_file: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number, number];
     readonly __wbindgen_exn_store: (a: number) => void;

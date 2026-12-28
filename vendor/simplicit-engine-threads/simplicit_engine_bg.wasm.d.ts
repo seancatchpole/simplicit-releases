@@ -6,6 +6,7 @@ export const check_self_intersections: (a: number, b: number, c: number, d: numb
 export const engine_version: () => [number, number];
 export const print_check: (a: number, b: number) => [number, number, number, number];
 export const repair_mesh: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const slice_file: (a: number, b: number, c: any) => [number, number, number, number];
 export const solve_elastic: (a: number, b: number) => [number, number];
 export const write_mesh_file: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number, number];
 export const __wbg_wbg_rayon_poolbuilder_free: (a: number, b: number) => void;

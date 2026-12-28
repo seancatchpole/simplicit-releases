@@ -7,10 +7,12 @@
   <meta name="description" content="A local, browser-based studio for turning solid parts into sheet and strut lattices." />
   <title>sIMPLicit — Lattice studio</title>
   <link rel="manifest" href="./app.webmanifest">
-  <script type="module" crossorigin src="./assets/index-SjAluQbR.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/mesh-D8yPSZ69.js">
+  <script type="module" crossorigin src="./assets/index-DOEj5nxf.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/mesh-DG-3K0i1.js">
   <link rel="modulepreload" crossorigin href="./assets/engine-protocol-C7A4qyft.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-v1RrNLpL.css">
+  <link rel="modulepreload" crossorigin href="./assets/view-tools-CidepXR0.js">
+  <link rel="stylesheet" crossorigin href="./assets/view-tools-CmfQHOja.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-Cgl2cWx9.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -150,9 +152,12 @@
             <button type="button" class="secondary" id="load-case-new" title="Copies the selected load case. Material and face angle are shared.">New load case</button>
             <button type="button" class="secondary" id="load-case-delete" hidden>Delete load case</button>
           </div>
-          <div class="paired-fields">
+          <label class="field"><span>Material</span><select id="stiffness-material"><option value="">Custom</option></select></label>
+          <p class="micro" id="stiffness-material-note"></p>
+          <div class="triple-fields">
             <label class="field" title="Use your material's value. The default is a generic stiff polymer."><span>Young's modulus (MPa)</span><input type="number" id="stiffness-modulus" min="0" step="any" value="2000"></label>
             <label class="field"><span>Poisson ratio</span><input type="number" id="stiffness-poisson" min="-0.99" max="0.49" step="any" value="0.35"></label>
+            <label class="field" title="Used by the body acceleration."><span>Density (g/cm³)</span><input type="number" id="stiffness-density" min="0" step="any"></label>
           </div>
           <label class="field inline" id="stiffness-angle-field" title="STL parts: neighbouring triangles whose normals differ by more than this angle belong to different faces. STEP parts use their own faces."><span>Face angle (°)</span><input type="number" id="stiffness-angle" min="1" max="180" step="any" value="30"></label>
           <div class="button-row">
@@ -165,6 +170,18 @@
             <label class="field"><span>Force X (N)</span><input type="number" id="stiffness-force-x" step="any" value="0"></label>
             <label class="field"><span>Force Y (N)</span><input type="number" id="stiffness-force-y" step="any" value="0"></label>
             <label class="field"><span>Force Z (N)</span><input type="number" id="stiffness-force-z" step="any" value="-100"></label>
+          </div>
+          <div class="button-row">
+            <select id="load-add-kind" aria-label="Load or support type">
+              <option value="pressure">Pressure</option><option value="torque">Torque</option><option value="bearing">Bearing load</option><option value="force">Force</option><option value="sliding">Sliding support</option>
+            </select>
+            <button type="button" class="secondary" id="load-add" title="Pressure: normal to the faces, positive into the part. Torque: moment vector about the faces' centroid, no net force. Bearing load: cosine pressure on the half of a bore or pin that takes the force. Sliding support: zero displacement in the checked directions only.">Add load or support</button>
+          </div>
+          <div id="load-rows" class="region-list"></div>
+          <div class="triple-fields" title="Body acceleration of the whole part, × 9.80665 m/s². Weight with Z up: 0, 0, −1. Needs the density.">
+            <label class="field"><span>Accel. X (g)</span><input type="number" id="load-gravity-x" step="any" value="0"></label>
+            <label class="field"><span>Accel. Y (g)</span><input type="number" id="load-gravity-y" step="any" value="0"></label>
+            <label class="field"><span>Accel. Z (g)</span><input type="number" id="load-gravity-z" step="any" value="0"></label>
           </div>
 
           <h3>Voxel FEA</h3>
@@ -254,6 +271,51 @@
           </details>
         </section>
 
+        <section class="pane" data-panel-pane="field-optimise" aria-label="Field optimisation">
+          <p class="micro">Lattice thickness for minimum compliance at fixed volume. Voxel FEA of the built lattice at every iteration, all weighted load cases. Sheet and strut cells, Cartesian layout.</p>
+          <p class="micro" id="field-optimise-loads" role="status"></p>
+          <div class="button-row"><button type="button" class="secondary" id="field-optimise-open-loads">Load cases</button></div>
+          <div class="paired-fields">
+            <label class="field"><span>Minimum thickness (mm)</span><input type="number" id="field-optimise-minimum" min="0.01" step="any" value="0.8"></label>
+            <label class="field"><span>Maximum thickness (mm)</span><input type="number" id="field-optimise-maximum" min="0.01" step="any" value="3"></label>
+          </div>
+          <div class="paired-fields">
+            <label class="field"><span>Constraint</span><select id="field-optimise-mode"><option value="volume">Part volume</option><option value="mass">Part mass</option></select></label>
+            <label class="field" title="Measured on each built mesh, including shell and preserved regions."><span id="field-optimise-target-label">Target volume (mm³)</span><input type="number" id="field-optimise-target" min="0" step="any"></label>
+          </div>
+          <label class="field" id="field-optimise-density-field" hidden><span>Material density (g/cm³)</span><input type="number" id="field-optimise-density" min="0" step="any" value="1.2"></label>
+          <div class="paired-fields">
+            <label class="field" title="Default: 1/2 of the uniform lattice's thickness, up to 1.5 million voxels."><span>Voxel size (mm)</span><input type="number" id="field-optimise-spacing" min="0" step="any" placeholder="Auto"></label>
+            <label class="field" title="Stops earlier when two iterations in a row improve compliance by less than 0.5%."><span>Iteration limit</span><input type="number" id="field-optimise-iterations" min="1" max="50" step="1" value="12"></label>
+          </div>
+          <p class="micro" id="field-optimise-estimate" role="status"></p>
+          <div class="button-row">
+            <button type="button" class="primary" id="field-optimise-run">Optimise field</button>
+            <button type="button" class="secondary" id="field-optimise-stop" title="Finish this iteration and keep the best design." hidden>Stop and keep</button>
+            <button type="button" class="cancel" id="field-optimise-cancel" hidden>Cancel</button>
+          </div>
+          <progress id="field-optimise-progress" max="1" hidden></progress>
+          <svg id="field-optimise-chart" class="optimize-chart" role="img" aria-label="Compliance at each iteration" preserveAspectRatio="none" hidden></svg>
+          <p class="micro" id="field-optimise-chart-label"></p>
+          <p class="micro" id="field-optimise-status" role="status"></p>
+          <div id="field-optimise-result" hidden>
+            <h3>Result</h3>
+            <p class="micro warning" id="field-optimise-stale" role="status" hidden></p>
+            <div class="lattice-check-table">
+              <table>
+                <thead><tr><th></th><th>Uniform</th><th>Optimised</th></tr></thead>
+                <tbody id="field-optimise-rows"></tbody>
+              </table>
+            </div>
+            <div class="button-row">
+              <button type="button" class="primary" id="field-optimise-apply" title="Sets the thickness field and builds the lattice. Replaces other thickness grading.">Apply</button>
+              <button type="button" class="secondary" id="field-optimise-verify" title="Analyses both designs on three finer grids. Rows go to the results table in Loads.">Verify</button>
+              <button type="button" class="secondary" id="field-optimise-discard">Discard</button>
+            </div>
+            <p class="micro" id="field-optimise-result-status" role="status"></p>
+          </div>
+        </section>
+
         <section class="pane" data-panel-pane="optimise" aria-label="Topology optimisation">
           <p class="micro">SIMP on voxels, linear static, all weighted load cases.</p>
           <h3>What may change</h3>
@@ -316,6 +378,17 @@
             <p class="micro" id="optimize-check-status" role="status"></p>
             <div class="button-row"><button type="button" class="text-button" id="optimize-open-results">Results table in Loads</button></div>
           </div>
+        </section>
+
+        <section class="pane" data-panel-pane="bodies" aria-label="Bodies">
+          <ul class="variant-list" id="body-list" aria-label="Bodies in this project"></ul>
+          <div class="button-row">
+            <button type="button" class="secondary" id="body-add-file" title="Add a part as a new body, at its own coordinates">Add STL or STEP…</button>
+            <button type="button" class="secondary" id="body-list-undo" hidden>Undo delete</button>
+          </div>
+          <input type="file" id="body-file" accept=".stl,.step,.stp" hidden>
+          <div class="button-row"><button type="button" class="primary" id="bodies-export" title="One 3MF, one object per body. Unbuilt bodies are built first." disabled>Export all (3MF)</button></div>
+          <p class="micro" id="body-list-status" role="status"></p>
         </section>
 
         <section class="pane" data-panel-pane="variants" aria-label="Design variants">
@@ -413,7 +486,7 @@
                   <label class="field"><span>Seed</span><input id="voronoi-seed" type="number" value="42" step="any"></label>
                   <label class="field"><span>Site spacing (mm)</span><input id="voronoi-spacing" type="number" value="8" step="any"></label>
                 </div>
-                <label class="field"><span>Beam diameter (mm)</span><input id="voronoi-diameter" type="number" value="2" step="any"></label>
+                <label class="field"><span id="voronoi-diameter-label">Beam diameter (mm)</span><input id="voronoi-diameter" type="number" value="2" step="any"></label>
                 <div id="foam-fields" hidden>
                   <p class="micro">Each site joins its nearest neighbours, with beams along the direction counted as shorter, so the foam leans toward it. Sites are also placed on the part's surface, so the foam reaches its skin. Beams stop at twice the largest site spacing.</p>
                   <div class="paired-fields">
@@ -455,11 +528,12 @@
                 <p class="micro" id="beam-section-note" role="status">The beam diameter is the width. Depth is measured toward the build direction (+Z), so a depth above 1× makes beams taller than wide, which helps flat beams print.</p>
               </section>
               <section id="strut-joints-panel" data-lattice-view="geometry" hidden>
-                <h3>Strut joints</h3>
-                <p class="micro">Round and strengthen the joints where struts meet. Sharp joints are where printed lattices usually crack first. Leave both at their defaults for plain struts.</p>
+                <h3>Beam profile and joints</h3>
                 <div class="paired-fields">
+                  <label class="field"><span>Beam profile</span><select id="beam-profile"><option value="constant">Constant diameter</option><option value="tapered">Tapered</option><option value="scaled">Scaled nodes</option></select></label>
+                  <label class="field" id="node-diameter-field" hidden><span>Node diameter</span><div class="input-unit"><input id="node-diameter" type="number" value="2" min="0" step="any"><span>mm</span></div></label>
                   <label class="field"><span>Joint fillet radius</span><div class="input-unit"><input id="joint-fillet" type="number" value="0" min="0" step="any"><span>mm</span></div></label>
-                  <label class="field"><span>Node scale</span><div class="input-unit"><input id="joint-scale" type="number" value="1" min="1" max="3" step="0.05"><span>×</span></div></label>
+                  <label class="field" id="joint-scale-field" hidden><span>Node scale</span><div class="input-unit"><input id="joint-scale" type="number" value="1.5" min="1" max="3" step="0.05"><span>×</span></div></label>
                 </div>
                 <p class="micro" id="strut-joints-note" role="status"></p>
               </section>
@@ -873,6 +947,8 @@
 
           <div class="generate-bar">
             <p class="micro" id="resolution-note">Calculating resolution…</p>
+            <p class="micro" id="build-cost" role="status" hidden></p>
+            <div class="button-row"><button type="button" id="estimate-build" class="secondary" title="Triangles, peak memory, build time and STL size, from a sample of the grid">Estimate cost</button><button type="button" id="build-anyway" class="secondary" hidden>Build anyway</button></div>
             <button type="submit" id="generate" class="primary"><span data-icon="play" aria-hidden="true"></span><span>Generate lattice</span><kbd>Ctrl ↵</kbd></button>
             <button type="button" id="cancel" class="cancel" hidden>Cancel operation</button>
           </div>
@@ -1166,6 +1242,16 @@
               <label class="field" id="export-simplify-tolerance-field" hidden><span>Curved simplification tolerance (mm)</span><div class="input-unit"><input id="export-simplify-deviation" type="number" min="0" step="any" value="0.05"></div></label>
               <label class="check-row"><input id="export-deviation-report" type="checkbox"> Download deviation locations as JSON</label>
               <label class="check-row"><input id="export-deviation-overlay" type="checkbox"> Show deviation lines after export</label>
+            </details>
+          </div>
+          <div id="sliced-export" data-lattice-view="any" hidden>
+            <details class="fold">
+              <summary>Sliced export</summary>
+              <div class="paired-fields">
+                <label class="field"><span>Slice format</span><select id="slice-format"><option value="3mf">3MF slices</option><option value="cli">CLI (binary)</option></select></label>
+                <label class="field"><span>Layer height (mm)</span><input id="slice-height" type="number" min="0.001" step="any" value="0.1"></label>
+              </div>
+              <div class="button-row"><button type="button" class="secondary" id="export-slices" title="Slice the current settings directly. No mesh is built." disabled>Export slices</button></div>
             </details>
           </div>
           <label class="field" id="beam-format-field"><span>Centerline format for all beam exports</span><select id="beam-format"><option value="json">JSON</option><option value="csv">CSV (mm)</option></select></label>
