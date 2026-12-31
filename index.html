@@ -7,12 +7,14 @@
   <meta name="description" content="A local, browser-based studio for turning solid parts into sheet and strut lattices." />
   <title>sIMPLicit — Lattice studio</title>
   <link rel="manifest" href="./app.webmanifest">
-  <script type="module" crossorigin src="./assets/index-DOEj5nxf.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/mesh-DG-3K0i1.js">
+  <script type="module" crossorigin src="./assets/index-ers18oBM.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/MeshBVH-D0nkFQGr.js">
+  <link rel="modulepreload" crossorigin href="./assets/mesh-Bb78xUrB.js">
   <link rel="modulepreload" crossorigin href="./assets/engine-protocol-C7A4qyft.js">
   <link rel="modulepreload" crossorigin href="./assets/view-tools-CidepXR0.js">
+  <link rel="modulepreload" crossorigin href="./assets/rib-patterns-7RIivep_.js">
   <link rel="stylesheet" crossorigin href="./assets/view-tools-CmfQHOja.css">
-  <link rel="stylesheet" crossorigin href="./assets/index-Cgl2cWx9.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-Dqssvo_F.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -405,6 +407,56 @@
           </div>
           <p class="micro">Mass needs the material density, in Results. A variant gets a stiffness result when its built design is checked in Loads.</p>
         </section>
+        <section class="pane" data-panel-pane="functions" aria-label="Functions">
+          <div class="function-actions">
+            <button type="button" class="secondary" id="function-from-history" title="Turns the History into a function: choose which of its values become inputs">New from History…</button>
+            <button type="button" class="secondary" id="function-new" title="Write a function in code">New from code…</button>
+            <button type="button" class="secondary" id="function-import" title="Adds .py files to the library">Import .py…</button>
+            <button type="button" class="secondary" id="function-undo" hidden>Undo delete</button>
+          </div>
+          <input type="file" id="function-import-file" accept=".py" multiple hidden>
+          <p class="micro" id="function-empty">No functions yet. A function is a set of History steps with named inputs. The library keeps them on this device; a project keeps its own copy of those it uses.</p>
+          <ul class="function-list" id="function-list" aria-label="Functions"></ul>
+          <p class="micro" id="function-status" role="status"></p>
+          <div id="function-detail" hidden>
+            <h3 id="function-name"></h3>
+            <p class="micro" id="function-summary"></p>
+            <p class="micro" id="function-file"></p>
+            <div class="function-actions" id="function-actions"></div>
+            <div id="function-inputs"></div>
+            <div class="button-row" id="function-use"><button type="button" class="secondary" id="function-add" title="Adds the call as a step, with these inputs" disabled>Add to History</button></div>
+            <section id="function-batch">
+              <h3>Batch</h3>
+              <p class="micro">One run per combination. Values: <code>4, 6, 8</code>. Range: <code>4:8:2</code> (start:stop:step).</p>
+              <div class="script-files">
+                <button type="button" class="text-button" id="function-table" title="A CSV with input names in the first row and one run per row. Replaces the values above.">Load table (CSV)…</button>
+                <span class="micro" id="function-table-name"></span>
+                <button type="button" class="text-button" id="function-table-clear" hidden>Clear table</button>
+              </div>
+              <input type="file" id="function-table-file" accept=".csv,.tsv,.txt" hidden>
+              <label class="check-row"><input type="checkbox" id="function-open-part" checked> <span id="function-open-part-name">Open part</span></label>
+              <div class="script-files">
+                <ul id="function-parts" aria-label="Other parts in the batch"></ul>
+                <button type="button" class="text-button" id="function-add-parts" title="STL files are read in mm">Add STL or STEP parts…</button>
+              </div>
+              <input type="file" id="function-part-files" accept=".stl,.step,.stp" multiple hidden>
+              <label class="field"><span>Save meshes</span><select id="function-meshes"><option value="">None</option><option value="stl">STL</option><option value="3mf">3MF</option></select></label>
+              <p class="micro" id="function-count" role="status"></p>
+              <div class="button-row">
+                <button type="button" class="primary" id="function-run" disabled>Run batch</button>
+                <button type="button" class="cancel" id="function-stop" hidden>Stop batch</button>
+              </div>
+            </section>
+          </div>
+          <div id="function-results" hidden>
+            <h3>Batch results</h3>
+            <div class="function-table" tabindex="0" role="region" aria-label="Batch results"><table><thead id="function-results-head"></thead><tbody id="function-results-body"></tbody></table></div>
+            <div class="button-row">
+              <button type="button" class="secondary" id="function-save-results">Save results (CSV)</button>
+              <button type="button" class="secondary" id="function-save-meshes" hidden>Save meshes (ZIP)</button>
+            </div>
+          </div>
+        </section>
         <section class="pane script-pane" data-panel-pane="script" aria-label="History">
           <p class="micro">Python-style code, run top to bottom. Add steps from the ribbon and click a step to edit its inputs. Changes made in the settings panels are added as new steps. Saved with the project; unchanged steps are reused when you run.</p>
           <div class="script-toolbar">
@@ -418,8 +470,8 @@
           <div class="script-files" id="script-files">
             <span class="micro">Files</span>
             <ul id="script-file-list" aria-label="Files the script reads"></ul>
-            <button type="button" class="text-button" id="script-add-file" title="Add a CSV, JSON, STL or STEP file for the script to read">Add file…</button>
-            <input type="file" id="script-file-input" accept=".csv,.txt,.tsv,.json,.stl,.step,.stp" multiple hidden>
+            <button type="button" class="text-button" id="script-add-file" title="Add a CSV, JSON, STL or STEP file for the script to read, or a .py file of functions">Add file…</button>
+            <input type="file" id="script-file-input" accept=".3mf,.ltcx,.csv,.txt,.tsv,.json,.stl,.step,.stp,.py" multiple hidden>
           </div>
           <div class="history-head">
             <div class="segmented" role="group" aria-label="History view">
@@ -1254,7 +1306,7 @@
               <div class="button-row"><button type="button" class="secondary" id="export-slices" title="Slice the current settings directly. No mesh is built." disabled>Export slices</button></div>
             </details>
           </div>
-          <label class="field" id="beam-format-field"><span>Centerline format for all beam exports</span><select id="beam-format"><option value="json">JSON</option><option value="csv">CSV (mm)</option></select></label>
+          <label class="field" id="beam-format-field"><span>Centerline format for all beam exports</span><select id="beam-format"><option value="json">JSON</option><option value="csv">CSV (mm)</option><option value="3mf">3MF beam lattice</option><option value="ltcx">LTCX (mm)</option></select></label>
           <div id="periodic-beam-export">
             <div id="beam-filters" data-lattice-view="any" hidden>
               <details class="fold">
@@ -1329,6 +1381,25 @@
     <p>STEP is tessellated at 0.05 mm tolerance by default (0.02 or 0.01 mm under STEP accuracy). Output is STL, not editable STEP. No structural simulation or automatic mesh repair is included.</p>
   </details>
   <p class="micro">All application libraries and the CAD importer are served locally. No geometry uploads, remote fonts, or cloud processing.</p>
+</dialog>
+<dialog id="function-dialog" aria-labelledby="function-dialog-title">
+  <button type="button" class="dialog-close" id="function-dialog-close" aria-label="Close">×</button>
+  <h2 id="function-dialog-title">New function from History</h2>
+  <label class="field"><span>Function name</span><input type="text" id="function-new-name" maxlength="60" placeholder="sandwich_panel" spellcheck="false"></label>
+  <label class="field"><span>Description</span><input type="text" id="function-new-summary" maxlength="200"></label>
+  <h3>Inputs</h3>
+  <p>Tick the values to expose as inputs. The rest stay fixed; the current values become the defaults.</p>
+  <div class="function-table"><table><thead><tr><th scope="col"></th><th scope="col">Value</th><th scope="col">Step</th><th scope="col">Default</th><th scope="col">Input name</th></tr></thead><tbody id="function-candidates"></tbody></table></div>
+  <p class="micro" id="function-candidates-empty" hidden>No fixed values in this History.</p>
+  <p class="warning" id="function-new-error" role="alert"></p>
+  <button type="button" class="primary" id="function-new-save">Save to library</button>
+</dialog>
+<dialog id="function-code-dialog" aria-labelledby="function-code-title">
+  <button type="button" class="dialog-close" id="function-code-dialog-close" aria-label="Close without saving">×</button>
+  <h2 id="function-code-title">Function</h2>
+  <textarea id="function-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Function code"></textarea>
+  <p class="warning" id="function-code-error" role="alert"></p>
+  <button type="button" class="primary" id="function-code-save">Save</button>
 </dialog>
 <dialog id="variant-dialog" aria-labelledby="variant-dialog-title">
   <button type="button" class="dialog-close" id="variant-dialog-close" aria-label="Close comparison">×</button>
