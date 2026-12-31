@@ -1,0 +1,1 @@
+export{t as faceGraph}from"./face-graph-HGU23a0Q.js";
